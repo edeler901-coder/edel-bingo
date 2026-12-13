@@ -19,7 +19,7 @@
   let state = null;
   let selectedBoardNumber = null;
   let selectedAdditionalBoard = null;
-  let previewRequest = 0;
+  let localBoardCatalog = null;
   let loading = false;
   let pollCount = 0;
   const markedByBoard = new Map();
@@ -81,6 +81,93 @@
     return result;
   }
 
+  const BOARD_CATALOG_KEY = "playBingoBoardCatalog:v2";
+  const BOARD_COLUMNS = {
+    B: [1, 15],
+    I: [16, 30],
+    N: [31, 45],
+    G: [46, 60],
+    O: [61, 75]
+  };
+
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return function () {
+      state += 0x6D2B79F5;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashSeed(value) {
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) {
+      hash ^= value.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  function shuffleBoardNumbers(items, random) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function generateLocalBoard(boardNumber, attempt = 0) {
+    const random = seededRandom(hashSeed(
+      "BINGO-CHAMPIONS-BOARD-V1-" + boardNumber + "-" + attempt
+    ));
+    const card = {};
+    for (const [letter, range] of Object.entries(BOARD_COLUMNS)) {
+      const numbers = [];
+      for (let number = range[0]; number <= range[1]; number++) numbers.push(number);
+      card[letter] = shuffleBoardNumbers(numbers, random).slice(0, 5);
+    }
+    card.N[2] = 0;
+    return card;
+  }
+
+  function getLocalBoardCatalog() {
+    if (localBoardCatalog) return localBoardCatalog;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOARD_CATALOG_KEY) || "null");
+      if (saved && Object.keys(saved).length === 200 &&
+          Array.from({ length: 200 }, (_, i) => saved[i + 1]?.length === 5).every(Boolean)) {
+        localBoardCatalog = saved;
+        return localBoardCatalog;
+      }
+    } catch {}
+
+    const catalog = {};
+    const usedLayouts = new Set();
+    for (let boardNumber = 1; boardNumber <= 200; boardNumber++) {
+      let attempt = 0;
+      let card;
+      let signature;
+      do {
+        card = generateLocalBoard(boardNumber, attempt++);
+        signature = JSON.stringify(card);
+      } while (usedLayouts.has(signature));
+      usedLayouts.add(signature);
+      catalog[boardNumber] = Array.from({ length: 5 }, (_, row) =>
+        ["B", "I", "N", "G", "O"].map(letter => Number(card[letter][row]))
+      );
+    }
+
+    localBoardCatalog = catalog;
+    try {
+      localStorage.setItem(BOARD_CATALOG_KEY, JSON.stringify(catalog));
+    } catch {}
+    return localBoardCatalog;
+  }
+
   function showMessage(message) {
     const note = document.querySelector(".play-bingo-prize-note");
     if (note) note.textContent = message;
@@ -131,24 +218,20 @@
     }
   }
 
-  async function loadPreview(number, target, additional = false) {
-    const requestId = ++previewRequest;
-    target.textContent = "Loading cartela…";
-    try {
-      const result = await request("/board/" + number);
-      if (requestId !== previewRequest) return;
-      const rows = result.board.rows;
-      target.replaceChildren();
-      rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
-        const cell = document.createElement("span");
-        cell.className = "board-preview-cell" + (rowIndex === 2 && colIndex === 2 ? " free" : "");
-        cell.textContent = value === 0 ? "★" : String(value);
-        target.appendChild(cell);
-      }));
-      if (additional) target.setAttribute("aria-label", "Cartela " + number + " preview");
-    } catch (error) {
-      target.textContent = error.message;
+  function loadPreview(number, target, additional = false) {
+    const rows = getLocalBoardCatalog()[Number(number)];
+    if (!rows) {
+      target.textContent = "Cartela unavailable.";
+      return;
     }
+    target.replaceChildren();
+    rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
+      const cell = document.createElement("span");
+      cell.className = "board-preview-cell" + (rowIndex === 2 && colIndex === 2 ? " free" : "");
+      cell.textContent = value === 0 ? "★" : String(value);
+      target.appendChild(cell);
+    }));
+    if (additional) target.setAttribute("aria-label", "Cartela " + number + " preview");
   }
 
   function renderMainPicker() {
