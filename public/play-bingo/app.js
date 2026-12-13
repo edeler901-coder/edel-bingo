@@ -328,7 +328,12 @@
       state = await request("/state");
       updateWallet(state.wallet);
       if (state.joined && state.match) {
-        renderRoom();
+        if (!additionalPicker.hidden &&
+            (state.match.status === "waiting" || state.match.status === "countdown")) {
+          renderAdditionalChoices();
+        } else {
+          renderRoom();
+        }
       } else {
         setPickerVisible();
         renderMainPicker();
