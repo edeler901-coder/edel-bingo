@@ -45,7 +45,10 @@ require.cache[configPath] = configModule;
 const {
   joinMatch,
   addBoard,
-  leaveMatch
+  leaveMatch,
+  getBoard,
+  hasWinningPattern,
+  claimBingo
 } = require("../src/services/playBingoService");
 
 test.beforeEach(() => {
@@ -148,4 +151,62 @@ test("expired countdown locks board additions and leaving", async () => {
   await assert.rejects(leaveMatch("player-2"), /countdown has ended/);
   assert.equal(currentMatch.status, "countdown");
   assert.equal(currentMatch.players["player-2"] !== undefined, true);
+});
+
+test("server recognizes horizontal, vertical, diagonal, and four-corner wins", () => {
+  const board = getBoard(1).card;
+  const letters = ["B", "I", "N", "G", "O"];
+  const valuesFor = positions => positions
+    .map(([row, column]) => board[letters[column]][row])
+    .filter(value => Number(value) !== 0);
+
+  const horizontal = valuesFor([[0,0],[0,1],[0,2],[0,3],[0,4]]);
+  const vertical = valuesFor([[0,1],[1,1],[2,1],[3,1],[4,1]]);
+  const diagonal = valuesFor([[0,0],[1,1],[2,2],[3,3],[4,4]]);
+  const corners = valuesFor([[0,0],[0,4],[4,0],[4,4]]);
+
+  assert.equal(hasWinningPattern(1, horizontal), true);
+  assert.equal(hasWinningPattern(1, vertical), true);
+  assert.equal(hasWinningPattern(1, diagonal), true);
+  assert.equal(hasWinningPattern(1, corners), true);
+  assert.equal(hasWinningPattern(1, [board.B[0], board.I[1]]), false);
+});
+
+test("two valid players can both claim during the result window", async () => {
+  currentMatch = {
+    matchId: "shared-winners",
+    status: "playing",
+    players: {
+      "player-1": { telegramId: "player-1", displayName: "Player One", boardNumbers: [1] },
+      "player-2": { telegramId: "player-2", displayName: "Player Two", boardNumbers: [2] }
+    },
+    calledNumbers: Array.from({ length: 75 }, (_, index) => index + 1),
+    winners: [],
+    winner: null,
+    resetAt: null,
+    nextCallAt: Date.now() + 4000
+  };
+
+  const first = await claimBingo("player-1");
+  const second = await claimBingo("player-2");
+
+  assert.equal(first.telegramId, "player-1");
+  assert.equal(second.telegramId, "player-2");
+  assert.deepEqual(currentMatch.winners.map(winner => winner.telegramId), ["player-1", "player-2"]);
+  assert.equal(currentMatch.status, "completed");
+});
+
+test("a disconnected player remains in an active match", async () => {
+  currentMatch = {
+    matchId: "disconnect-match",
+    status: "playing",
+    players: {
+      "player-1": { telegramId: "player-1", displayName: "Player One", boardNumbers: [1] }
+    },
+    calledNumbers: [1],
+    numberPool: [2]
+  };
+
+  await assert.rejects(leaveMatch("player-1"), /stays in the active match/);
+  assert.ok(currentMatch.players["player-1"]);
 });
