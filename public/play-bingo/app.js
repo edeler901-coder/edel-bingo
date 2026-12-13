@@ -23,6 +23,41 @@
   let loading = false;
   let pollCount = 0;
   const markedByBoard = new Map();
+  const telegramUserId = String(tg?.initDataUnsafe?.user?.id || "unknown");
+  let markedMatchId = null;
+
+  function restoreMarksForCurrentMatch() {
+    const matchId = state?.match?.matchId;
+    if (!state?.joined || !matchId || markedMatchId === matchId) return;
+
+    markedByBoard.clear();
+    markedMatchId = matchId;
+    try {
+      const saved = JSON.parse(localStorage.getItem(
+        "playBingoMarks:" + telegramUserId + ":" + matchId
+      ) || "{}");
+      const ownedBoards = new Set((state.playerBoards || []).map(board => Number(board.boardNumber)));
+      for (const [boardNumber, values] of Object.entries(saved)) {
+        if (!ownedBoards.has(Number(boardNumber)) || !Array.isArray(values)) continue;
+        markedByBoard.set(Number(boardNumber), new Set(
+          values.map(Number).filter(value => Number.isInteger(value) && value >= 1 && value <= 75)
+        ));
+      }
+    } catch {}
+  }
+
+  function persistMarks() {
+    if (!markedMatchId) return;
+    const saved = Object.fromEntries(
+      [...markedByBoard.entries()].map(([boardNumber, values]) => [boardNumber, [...values]])
+    );
+    try {
+      localStorage.setItem(
+        "playBingoMarks:" + telegramUserId + ":" + markedMatchId,
+        JSON.stringify(saved)
+      );
+    } catch {}
+  }
 
   if (tg) {
     tg.ready();
@@ -215,6 +250,7 @@
             if (next.has(Number(value))) next.delete(Number(value));
             else next.add(Number(value));
             markedByBoard.set(Number(board.boardNumber), next);
+            persistMarks();
             renderPlayerCards(boards, calledNumbers, canMark);
           });
         }
@@ -250,6 +286,7 @@
     const currentCall = document.querySelector(".current-call-panel strong");
     if (currentCall) currentCall.textContent = current ? ballLetter(current) + current : "—";
 
+    restoreMarksForCurrentMatch();
     renderCalledNumbers(state.match.calledNumbers || []);
     renderRecentCalls(state.match.calledNumbers || []);
     renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status === "playing");
@@ -267,7 +304,8 @@
       showMessage(winner.displayName + " won with cartela " + winner.boardNumber + ".");
     }
     $("refreshGameBtn").disabled = false;
-    $("addBoardButton").disabled = state.match.status === "completed";
+    $("addBoardButton").disabled =
+      state.match.status !== "waiting" && state.match.status !== "countdown";
     updateCountdownDisplay();
   }
 
@@ -338,6 +376,10 @@
 
   function openAdditionalPicker() {
     if (!state?.joined) return;
+    if (state.match?.status !== "waiting" && state.match?.status !== "countdown") {
+      showMessage("The game has started. Cartelas are locked until it finishes.");
+      return;
+    }
     gameRoomMain.hidden = true;
     additionalPicker.hidden = false;
     selectedAdditionalBoard = null;
@@ -348,6 +390,11 @@
 
   async function confirmAdditionalBoard() {
     if (!selectedAdditionalBoard || confirmAdditionalButton.disabled) return;
+    if (state?.match?.status !== "waiting" && state?.match?.status !== "countdown") {
+      showMessage("The game has started. Cartelas are locked until it finishes.");
+      await loadState();
+      return;
+    }
     confirmAdditionalButton.disabled = true;
     try {
       state = await request("/add-board", {
