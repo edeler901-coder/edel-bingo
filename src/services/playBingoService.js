@@ -113,6 +113,10 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
       rejection = "The previous match is finishing. Please try again.";
       return;
     }
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Cartelas are locked while the game starts.";
+      return;
+    }
     if (match.status === "playing") {
       rejection = "The game has started. Cartelas are locked until it finishes.";
       return;
@@ -177,9 +181,14 @@ async function addBoard(telegramId, boardNumber) {
   const ref = db.ref(MATCH_PATH);
   const result = await ref.transaction(match => {
     rejection = null;
+    const now = Date.now();
 
     if (!match?.players?.[playerId]) {
       rejection = "You are not in the current match.";
+      return;
+    }
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Cartelas are locked while the game starts.";
       return;
     }
     if (match.status !== "waiting" && match.status !== "countdown") {
@@ -279,8 +288,13 @@ async function leaveMatch(telegramId) {
 
   const result = await ref.transaction(match => {
     rejection = null;
+    const now = Date.now();
     if (!match?.players?.[playerId]) return match;
 
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Your place is locked until the match finishes.";
+      return;
+    }
     if (match.status === "playing") {
       rejection = "Your place stays in the active match until it finishes.";
       return;
