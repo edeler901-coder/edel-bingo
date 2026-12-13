@@ -483,3 +483,15 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active .player-cards-container.has-multiple-cartelas .player-card-area {
   padding-bottom: 5px;
 }
+
+
+/* Vertical cartela scrolling is enabled only when a player has multiple cartelas. */
+.app.game-active .player-cards-container.is-scrollable {
+  max-height: calc(100dvh - 180px);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-right: 3px;
+  scrollbar-width: thin;
+}
