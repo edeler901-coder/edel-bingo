@@ -9,6 +9,7 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 
 const server = app.listen(PORT, () => {
   console.log("Edel Bingo Play Bingo web service listening on port " + PORT);
+  require("./workers/playBingoController");
 });
 
 function shutdown(signal) {
