@@ -113,8 +113,12 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
       rejection = "The previous match is finishing. Please try again.";
       return;
     }
-    if (match.status === "playing" && !existingPlayer) {
-      rejection = "A game is already in progress. Please wait for the next match.";
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Cartelas are locked while the game starts.";
+      return;
+    }
+    if (match.status === "playing") {
+      rejection = "The game has started. Cartelas are locked until it finishes.";
       return;
     }
 
@@ -168,12 +172,52 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
 async function addBoard(telegramId, boardNumber) {
   const playerId = String(telegramId);
   const number = Number(boardNumber);
-  const snapshot = await db.ref(MATCH_PATH).once("value");
-  const match = snapshot.val();
-  if (!match?.players?.[playerId]) {
-    throw new Error("Join a match before adding another cartela.");
+
+  if (!playerId || !Number.isInteger(number) || number < 1 || number > TOTAL_BOARDS) {
+    throw new Error("Select a valid cartela.");
   }
-  return joinMatch(playerId, match.players[playerId].displayName, [number]);
+
+  let rejection = null;
+  const ref = db.ref(MATCH_PATH);
+  const result = await ref.transaction(match => {
+    rejection = null;
+    const now = Date.now();
+
+    if (!match?.players?.[playerId]) {
+      rejection = "You are not in the current match.";
+      return;
+    }
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Cartelas are locked while the game starts.";
+      return;
+    }
+    if (match.status !== "waiting" && match.status !== "countdown") {
+      rejection = "The game has started. Cartelas are locked until it finishes.";
+      return;
+    }
+
+    const player = match.players[playerId];
+    player.boardNumbers = Array.isArray(player.boardNumbers) ? player.boardNumbers : [];
+
+    if (player.boardNumbers.includes(number)) {
+      rejection = "You have already selected this cartela.";
+      return;
+    }
+
+    if (usedBoardNumbers(match, playerId).has(number)) {
+      rejection = "Cartela " + number + " is already selected by another player.";
+      return;
+    }
+
+    player.boardNumbers.push(number);
+    player.connected = true;
+    return match;
+  });
+
+  if (!result.committed || rejection) {
+    throw new Error(rejection || "Could not add the cartela to this match.");
+  }
+  return result.snapshot.val();
 }
 
 function hasFourCorners(boardNumber, calledNumbers) {
@@ -244,8 +288,13 @@ async function leaveMatch(telegramId) {
 
   const result = await ref.transaction(match => {
     rejection = null;
+    const now = Date.now();
     if (!match?.players?.[playerId]) return match;
 
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Your place is locked until the match finishes.";
+      return;
+    }
     if (match.status === "playing") {
       rejection = "Your place stays in the active match until it finishes.";
       return;

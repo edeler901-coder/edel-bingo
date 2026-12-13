@@ -4,11 +4,24 @@ const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
 const CALL_INTERVAL_MS = 4000;
 const RESULT_DISPLAY_MS = 8000;
-const POLL_INTERVAL_MS = 250;
 let stopping = false;
-let diagnosticCycle = 0;
 let lastReadDiagnosticAt = 0;
-let lastTransactionDiagnosticAt = 0;
+
+function nextPollDelay(match, now = Date.now()) {
+  if (!match) return 5000;
+  if (match.status === "waiting") return 2000;
+
+  const deadline = match.status === "countdown"
+    ? Number(match.countdownEndsAt || 0)
+    : match.status === "playing"
+      ? Number(match.nextCallAt || 0)
+      : match.status === "completed"
+        ? Number(match.resetAt || 0)
+        : 0;
+
+  if (!deadline) return 1000;
+  return Math.max(25, deadline - now);
+}
 
 async function advanceMatch() {
   const ref = db.ref(MATCH_PATH);
@@ -19,7 +32,7 @@ async function advanceMatch() {
   const liveMatch = liveSnapshot.val();
   const now = Date.now();
 
-  if (now - lastReadDiagnosticAt >= 5000) {
+  if (now - lastReadDiagnosticAt >= 15000) {
     lastReadDiagnosticAt = now;
     console.log("Play Bingo controller live read:", {
       exists: Boolean(liveMatch),
@@ -30,7 +43,7 @@ async function advanceMatch() {
     });
   }
 
-  if (!liveMatch) return;
+  if (!liveMatch) return nextPollDelay(null, now);
 
   const countdownDue =
     liveMatch.status === "countdown" &&
@@ -47,24 +60,15 @@ async function advanceMatch() {
     Number(liveMatch.resetAt || 0) > 0 &&
     Number(liveMatch.resetAt) <= now;
 
-  if (!countdownDue && !callDue && !resetDue) return;
+  if (!countdownDue && !callDue && !resetDue) return nextPollDelay(liveMatch, now);
 
   const result = await ref.transaction(match => {
     const transactionNow = Date.now();
-    if (transactionNow - lastTransactionDiagnosticAt >= 5000) {
-      lastTransactionDiagnosticAt = transactionNow;
-      console.log("Play Bingo transaction callback input:", JSON.stringify({
-        isNull: match == null,
-        status: match?.status ?? null,
-        countdownEndsAt: match?.countdownEndsAt ?? null,
-        nextCallAt: match?.nextCallAt ?? null,
-        resetAt: match?.resetAt ?? null,
-        transactionNow,
-        keys: match && typeof match === "object" ? Object.keys(match) : []
-      }));
-    }
-
-    if (!match) return;
+    // Returning undefined aborts an RTDB transaction immediately. The first
+    // local callback can receive null before the server value is loaded; return
+    // null so RTDB can compare with server state and retry with the real match.
+    // If the server value is truly null, this is a harmless no-op.
+    if (!match) return null;
 
     if (match.status === "countdown") {
       const deadline = Number(match.countdownEndsAt || 0);
@@ -112,7 +116,6 @@ async function advanceMatch() {
     }
   });
 
-  diagnosticCycle += 1;
   if (!result.committed) {
     console.log("Play Bingo controller: due action not committed.", {
       liveStatus: liveMatch.status,
@@ -120,7 +123,7 @@ async function advanceMatch() {
       liveNextCallAt: liveMatch.nextCallAt || null,
       liveResetAt: liveMatch.resetAt || null
     });
-    return;
+    return 1000;
   }
 
   const match = result.snapshot.val();
@@ -133,19 +136,21 @@ async function advanceMatch() {
   } else if (match.status === "completed") {
     console.log("Play Bingo controller: match completed", match.matchId);
   }
+  return nextPollDelay(match, Date.now());
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function run() {
-  console.log("Play Bingo controller started. Poll interval:", POLL_INTERVAL_MS, "ms");
+  console.log("Play Bingo controller started with deadline-based polling.");
   while (!stopping) {
+    let delay = 1000;
     try {
-      await advanceMatch();
+      delay = await advanceMatch();
     } catch (error) {
       console.error("Play Bingo controller cycle failed:", error);
     }
-    if (!stopping) await sleep(POLL_INTERVAL_MS);
+    if (!stopping) await sleep(Math.max(25, Number(delay) || 1000));
   }
   console.log("Play Bingo controller stopped.");
 }
