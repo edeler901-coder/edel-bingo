@@ -25,12 +25,14 @@
   const markedByBoard = new Map();
   const telegramUserId = String(tg?.initDataUnsafe?.user?.id || "unknown");
   let markedMatchId = null;
+  let renderedPlayerCardsKey = null;
 
   function restoreMarksForCurrentMatch() {
     const matchId = state?.match?.matchId;
     if (!state?.joined || !matchId || markedMatchId === matchId) return;
 
     markedByBoard.clear();
+    renderedPlayerCardsKey = null;
     markedMatchId = matchId;
     try {
       const saved = JSON.parse(localStorage.getItem(
@@ -294,7 +296,14 @@
 
   function renderPlayerCards(boards, calledNumbers, canMark) {
     const container = $("playerCardsContainer");
+    const cardsKey = JSON.stringify({
+      matchId: state?.match?.matchId || null,
+      canMark,
+      boards: (boards || []).map(board => [board.boardNumber, board.rows])
+    });
     container.classList.toggle("has-multiple-cartelas", (boards || []).length > 1);
+    if (cardsKey === renderedPlayerCardsKey) return;
+    renderedPlayerCardsKey = cardsKey;
     container.replaceChildren();
     const called = new Set((calledNumbers || []).map(Number));
 
@@ -334,8 +343,8 @@
             if (next.has(Number(value))) next.delete(Number(value));
             else next.add(Number(value));
             markedByBoard.set(Number(board.boardNumber), next);
+            cell.classList.toggle("marked", next.has(Number(value)));
             persistMarks();
-            renderPlayerCards(boards, calledNumbers, canMark);
           });
         }
         grid.appendChild(cell);
@@ -528,6 +537,7 @@
         } catch {}
       }
       markedMatchId = null;
+      renderedPlayerCardsKey = null;
       selectedBoardNumber = null;
       boardPreview.innerHTML = '<div class="selection-preview-empty">Select a board to preview it</div>';
       setPickerVisible();
