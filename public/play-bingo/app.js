@@ -292,16 +292,21 @@
     renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status === "playing");
 
     const bingoButton = $("bingoBtn");
-    bingoButton.disabled = state.match.status !== "playing";
+    const winners = state.match.winners || (state.match.winner ? [state.match.winner] : []);
+    const alreadyClaimed = winners.some(winner => String(winner.telegramId) === telegramUserId);
+    const claimWindowOpen = state.match.status === "completed" &&
+      Number(state.match.resetAt || 0) > Date.now() && winners.length > 0;
+    bingoButton.disabled = state.match.status !== "playing" && !(claimWindowOpen && !alreadyClaimed);
     bingoButton.textContent = state.match.status === "completed"
-      ? "MATCH FINISHED"
+      ? claimWindowOpen && !alreadyClaimed ? "CLAIM BINGO" : "MATCH FINISHED"
       : state.match.status === "countdown" ? "STARTING SOON"
       : state.match.status === "waiting" ? "WAITING FOR PLAYER" : "BINGO!";
 
-    const winner = state.match.winner;
-    if (winner) {
-      bingoButton.disabled = true;
-      showMessage(winner.displayName + " won with cartela " + winner.boardNumber + ".");
+    if (winners.length) {
+      const winnerText = winners.map(winner =>
+        winner.displayName + " (cartela " + winner.boardNumber + ")"
+      ).join(" and ");
+      showMessage(winnerText + (winners.length === 1 ? " won." : " are winners."));
     }
     $("refreshGameBtn").disabled = false;
     $("addBoardButton").disabled =
