@@ -357,13 +357,11 @@ async function getMatchState(telegramId) {
     return { boardNumber, available: !used.has(boardNumber) };
   });
 
-  const playerBoards = (player?.boardNumbers || []).map(boardNumber => getBoard(boardNumber));
-
   return {
     joined: Boolean(player),
     wallet: null,
     availableBoards,
-    playerBoards,
+    playerBoardNumbers: (player?.boardNumbers || []).map(Number),
     match: match ? {
       matchId: match.matchId,
       status: match.status,
