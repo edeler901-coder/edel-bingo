@@ -87,8 +87,8 @@
   }
 
   function useLocalPlayerBoards() {
-    if (!state?.playerBoards) return;
-    state.playerBoards = state.playerBoards.map(board => getLocalBoard(board.boardNumber));
+    const boardNumbers = state?.playerBoardNumbers || [];
+    state.playerBoards = boardNumbers.map(boardNumber => getLocalBoard(boardNumber));
   }
 
   function clearMarksForMatch(matchId) {
