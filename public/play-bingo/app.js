@@ -413,7 +413,7 @@
       updateWallet(state.wallet);
       if (state.joined && state.match) {
         if (!additionalPicker.hidden &&
-            (state.match.status === "waiting" || state.match.status === "countdown")) {
+            state.match.status !== "playing" && state.match.status !== "completed") {
           renderAdditionalChoices();
         } else {
           renderRoom();
