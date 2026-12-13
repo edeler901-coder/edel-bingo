@@ -3,6 +3,102 @@
 
   const tg = window.Telegram?.WebApp;
   const API = window.location.origin + "/api/play-bingo-engine";
+  const LOCAL_BOARD_CATALOG_KEY = "playBingoBoardCatalog:v1";
+  const BOARD_COLUMNS = { B: [1, 15], I: [16, 30], N: [31, 45], G: [46, 60], O: [61, 75] };
+
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return function () {
+      state += 0x6D2B79F5;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashSeed(value) {
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) {
+      hash ^= value.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  function shuffleBoardNumbers(items, random) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function generateLocalBoard(boardNumber, attempt = 0) {
+    const seed = hashSeed("BINGO-CHAMPIONS-BOARD-V1-" + boardNumber + "-" + attempt);
+    const random = seededRandom(seed);
+    const card = {};
+    for (const [letter, range] of Object.entries(BOARD_COLUMNS)) {
+      const numbers = [];
+      for (let number = range[0]; number <= range[1]; number++) numbers.push(number);
+      card[letter] = shuffleBoardNumbers(numbers, random).slice(0, 5);
+    }
+    card.N[2] = 0;
+    return card;
+  }
+
+  function buildLocalBoardCatalog() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCAL_BOARD_CATALOG_KEY) || "null");
+      if (saved && Object.keys(saved).length === 200 &&
+          Array.from({ length: 200 }, (_, index) => saved[index + 1])
+            .every(board => board?.rows?.length === 5 && board.rows.every(row => row.length === 5))) {
+        return saved;
+      }
+    } catch {}
+
+    const catalog = {};
+    const usedLayouts = new Set();
+    for (let boardNumber = 1; boardNumber <= 200; boardNumber++) {
+      let attempt = 0;
+      let card;
+      let signature;
+      do {
+        card = generateLocalBoard(boardNumber, attempt++);
+        signature = JSON.stringify(card);
+      } while (usedLayouts.has(signature));
+      usedLayouts.add(signature);
+      const letters = ["B", "I", "N", "G", "O"];
+      const rows = Array.from({ length: 5 }, (_, row) =>
+        letters.map(letter => Number(card[letter][row]))
+      );
+      catalog[boardNumber] = { boardNumber, card, rows };
+    }
+    try { localStorage.setItem(LOCAL_BOARD_CATALOG_KEY, JSON.stringify(catalog)); } catch {}
+    return catalog;
+  }
+
+  const localBoardCatalog = buildLocalBoardCatalog();
+  function getLocalBoard(boardNumber) {
+    const board = localBoardCatalog[Number(boardNumber)];
+    if (!board) throw new Error("Cartela not found.");
+    return board;
+  }
+
+  function useLocalPlayerBoards() {
+    const boardNumbers = state?.playerBoardNumbers || [];
+    state.playerBoards = boardNumbers.map(boardNumber => getLocalBoard(boardNumber));
+  }
+
+  function clearMarksForMatch(matchId) {
+    markedByBoard.clear();
+    markedMatchId = matchId || null;
+    if (!matchId) return;
+    try {
+      localStorage.removeItem("playBingoMarks:" + telegramUserId + ":" + matchId);
+    } catch {}
+  }
   const $ = id => document.getElementById(id);
 
   const boardPicker = $("boardPicker");
@@ -131,13 +227,11 @@
     }
   }
 
-  async function loadPreview(number, target, additional = false) {
+  function loadPreview(number, target, additional = false) {
     const requestId = ++previewRequest;
-    target.textContent = "Loading cartela…";
     try {
-      const result = await request("/board/" + number);
+      const rows = getLocalBoard(number).rows;
       if (requestId !== previewRequest) return;
-      const rows = result.board.rows;
       target.replaceChildren();
       rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
         const cell = document.createElement("span");
@@ -244,7 +338,7 @@
         } else {
           cell.textContent = String(value);
           if (marked.has(Number(value))) cell.classList.add("marked");
-          cell.disabled = !canMark || !called.has(Number(value));
+          cell.disabled = !canMark;
           cell.addEventListener("click", () => {
             const next = markedByBoard.get(Number(board.boardNumber)) || new Set();
             if (next.has(Number(value))) next.delete(Number(value));
@@ -286,22 +380,31 @@
     const currentCall = document.querySelector(".current-call-panel strong");
     if (currentCall) currentCall.textContent = current ? ballLetter(current) + current : "—";
 
-    restoreMarksForCurrentMatch();
+    if (state.match.status === "completed") {
+      clearMarksForMatch(state.match.matchId);
+    } else {
+      restoreMarksForCurrentMatch();
+    }
     renderCalledNumbers(state.match.calledNumbers || []);
     renderRecentCalls(state.match.calledNumbers || []);
-    renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status === "playing");
+    renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status !== "completed");
 
     const bingoButton = $("bingoBtn");
-    bingoButton.disabled = state.match.status !== "playing";
+    const winners = state.match.winners || (state.match.winner ? [state.match.winner] : []);
+    const alreadyClaimed = winners.some(winner => String(winner.telegramId) === telegramUserId);
+    const claimWindowOpen = state.match.status === "completed" &&
+      Number(state.match.resetAt || 0) > Date.now() && winners.length > 0;
+    bingoButton.disabled = state.match.status !== "playing" && !(claimWindowOpen && !alreadyClaimed);
     bingoButton.textContent = state.match.status === "completed"
-      ? "MATCH FINISHED"
+      ? claimWindowOpen && !alreadyClaimed ? "CLAIM BINGO" : "MATCH FINISHED"
       : state.match.status === "countdown" ? "STARTING SOON"
       : state.match.status === "waiting" ? "WAITING FOR PLAYER" : "BINGO!";
 
-    const winner = state.match.winner;
-    if (winner) {
-      bingoButton.disabled = true;
-      showMessage(winner.displayName + " won with cartela " + winner.boardNumber + ".");
+    if (winners.length) {
+      const winnerText = winners.map(winner =>
+        winner.displayName + " (cartela " + winner.boardNumber + ")"
+      ).join(" and ");
+      showMessage(winnerText + (winners.length === 1 ? " won." : " are winners."));
     }
     $("refreshGameBtn").disabled = false;
     $("addBoardButton").disabled =
@@ -326,6 +429,7 @@
     loading = true;
     try {
       state = await request("/state");
+      useLocalPlayerBoards();
       updateWallet(state.wallet);
       if (state.joined && state.match) {
         if (!additionalPicker.hidden &&
@@ -354,6 +458,7 @@
         method: "POST",
         body: JSON.stringify({ boardNumbers: [selectedBoardNumber] })
       });
+      useLocalPlayerBoards();
       updateWallet(state.wallet);
       renderRoom();
     } catch (error) {
@@ -406,6 +511,7 @@
         method: "POST",
         body: JSON.stringify({ boardNumber: selectedAdditionalBoard })
       });
+      useLocalPlayerBoards();
       updateWallet(state.wallet);
       renderRoom();
     } catch (error) {

@@ -220,6 +220,28 @@ async function addBoard(telegramId, boardNumber) {
   return result.snapshot.val();
 }
 
+function hasWinningPattern(boardNumber, calledNumbers) {
+  const card = getBoard(boardNumber).card;
+  const called = new Set((calledNumbers || []).map(Number));
+  const letters = ["B", "I", "N", "G", "O"];
+  const isMarked = number => Number(number) === 0 || called.has(Number(number));
+  const lines = [];
+
+  for (let row = 0; row < 5; row++) {
+    lines.push(letters.map(letter => card[letter][row]));
+  }
+  for (let column = 0; column < 5; column++) {
+    lines.push(letters.map(letter => card[letter][column]));
+  }
+  lines.push(
+    Array.from({ length: 5 }, (_, index) => card[letters[index]][index]),
+    Array.from({ length: 5 }, (_, index) => card[letters[index]][4 - index]),
+    [card.B[0], card.O[0], card.B[4], card.O[4]]
+  );
+
+  return lines.some(line => line.every(isMarked));
+}
+
 function hasFourCorners(boardNumber, calledNumbers) {
   const card = getBoard(boardNumber).card;
   const called = new Set((calledNumbers || []).map(Number));
@@ -236,13 +258,17 @@ async function claimBingo(telegramId) {
   const result = await ref.transaction(match => {
     rejection = null;
     winningRecord = null;
+    const now = Date.now();
+    const existingWinners = Array.isArray(match?.winners)
+      ? match.winners
+      : match?.winner ? [match.winner] : [];
+    const claimWindowOpen = match?.status === "playing" ||
+      (match?.status === "completed" &&
+       Number(match.resetAt || 0) > now &&
+       existingWinners.length > 0);
 
-    if (!match || match.status !== "playing") {
+    if (!match || !claimWindowOpen) {
       rejection = "The match is not active.";
-      return;
-    }
-    if (match.winner) {
-      rejection = "This match already has a winner.";
       return;
     }
 
@@ -251,26 +277,32 @@ async function claimBingo(telegramId) {
       rejection = "You are not a player in this match.";
       return;
     }
-
-    const boardNumber = (player.boardNumbers || [])
-      .find(number => hasFourCorners(number, match.calledNumbers || []));
-    if (!boardNumber) {
-      rejection = "Your cartela has not completed all four corners.";
+    if (existingWinners.some(winner => String(winner.telegramId) === playerId)) {
+      rejection = "Your BINGO claim has already been recorded.";
       return;
     }
 
-    const now = Date.now();
+    const boardNumber = (player.boardNumbers || [])
+      .find(number => hasWinningPattern(number, match.calledNumbers || []));
+    if (!boardNumber) {
+      rejection = "Your cartela has not completed a winning pattern.";
+      return;
+    }
+
     winningRecord = {
       telegramId: playerId,
       displayName: player.displayName || "Player",
       boardNumber: Number(boardNumber),
       claimedAt: now
     };
-    match.winner = winningRecord;
-    match.status = "completed";
-    match.completedAt = now;
-    match.resetAt = now + RESULT_DISPLAY_MS;
-    match.nextCallAt = null;
+    match.winners = [...existingWinners, winningRecord];
+    match.winner = match.winners[0];
+    if (match.status === "playing") {
+      match.status = "completed";
+      match.completedAt = now;
+      match.resetAt = now + RESULT_DISPLAY_MS;
+      match.nextCallAt = null;
+    }
     return match;
   });
 
@@ -325,13 +357,11 @@ async function getMatchState(telegramId) {
     return { boardNumber, available: !used.has(boardNumber) };
   });
 
-  const playerBoards = (player?.boardNumbers || []).map(boardNumber => getBoard(boardNumber));
-
   return {
     joined: Boolean(player),
     wallet: null,
     availableBoards,
-    playerBoards,
+    playerBoardNumbers: (player?.boardNumbers || []).map(Number),
     match: match ? {
       matchId: match.matchId,
       status: match.status,
@@ -344,6 +374,7 @@ async function getMatchState(telegramId) {
       calledNumbers: match.calledNumbers || [],
       currentCall: match.currentCall || null,
       winner: match.winner || null,
+      winners: Array.isArray(match.winners) ? match.winners : (match.winner ? [match.winner] : []),
       resetAt: match.resetAt || null
     } : null
   };
@@ -365,5 +396,6 @@ module.exports = {
   addBoard,
   claimBingo,
   leaveMatch,
-  hasFourCorners
+  hasFourCorners,
+  hasWinningPattern
 };
