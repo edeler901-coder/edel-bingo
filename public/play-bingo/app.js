@@ -426,6 +426,14 @@
       await request("/leave", { method: "POST", body: "{}" });
       state = null;
       markedByBoard.clear();
+      if (markedMatchId) {
+        try {
+          localStorage.removeItem(
+            "playBingoMarks:" + telegramUserId + ":" + markedMatchId
+          );
+        } catch {}
+      }
+      markedMatchId = null;
       selectedBoardNumber = null;
       boardPreview.innerHTML = '<div class="selection-preview-empty">Select a board to preview it</div>';
       setPickerVisible();
