@@ -130,3 +130,22 @@ test("leaving during countdown returns a one-player match to waiting", async () 
   assert.equal(updated.countdownEndsAt, null);
   assert.deepEqual(Object.keys(updated.players), ["player-1"]);
 });
+
+test("expired countdown locks board additions and leaving", async () => {
+  currentMatch = {
+    matchId: "expired-countdown",
+    status: "countdown",
+    countdownEndsAt: Date.now() - 1,
+    players: {
+      "player-1": { telegramId: "player-1", displayName: "Player One", boardNumbers: [1] },
+      "player-2": { telegramId: "player-2", displayName: "Player Two", boardNumbers: [2] }
+    },
+    calledNumbers: [],
+    numberPool: []
+  };
+
+  await assert.rejects(addBoard("player-1", 101), /countdown has ended/);
+  await assert.rejects(leaveMatch("player-2"), /countdown has ended/);
+  assert.equal(currentMatch.status, "countdown");
+  assert.equal(currentMatch.players["player-2"] !== undefined, true);
+});
