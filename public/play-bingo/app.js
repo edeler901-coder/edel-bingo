@@ -1,0 +1,412 @@
+(() => {
+  "use strict";
+
+  const tg = window.Telegram?.WebApp;
+  const API = window.location.origin + "/api/play-bingo-engine";
+  const $ = id => document.getElementById(id);
+
+  const boardPicker = $("boardPicker");
+  const gameRoom = $("gameRoom");
+  const gameRoomMain = $("gameRoomMain");
+  const additionalPicker = $("additionalBoardPicker");
+  const boardChoices = $("boardChoices");
+  const additionalChoices = $("additionalBoardChoices");
+  const boardPreview = $("boardPreview");
+  const additionalPreview = $("additionalBoardPreview");
+  const confirmBoardButton = $("confirmBoardButton");
+  const confirmAdditionalButton = $("confirmAdditionalBoardButton");
+
+  let state = null;
+  let selectedBoardNumber = null;
+  let selectedAdditionalBoard = null;
+  let previewRequest = 0;
+  let loading = false;
+  let pollCount = 0;
+  const markedByBoard = new Map();
+
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
+  async function request(path, options = {}) {
+    if (!tg?.initData) throw new Error("Open Play Bingo from the Bingo Champions Telegram bot.");
+    const response = await fetch(API + path, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        "X-Telegram-Init-Data": tg.initData,
+        ...(options.body ? { "Content-Type": "application/json" } : {})
+      }
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success === false) {
+      throw new Error(result.error || "The request could not be completed.");
+    }
+    return result;
+  }
+
+  function showMessage(message) {
+    const note = document.querySelector(".play-bingo-prize-note");
+    if (note) note.textContent = message;
+  }
+
+  function updateWallet(wallet) {
+    if (!wallet) return;
+    $("playWalletBalance").textContent =
+      Number(wallet.balance || 0).toLocaleString("en-US") + " Br";
+    $("playBonusBalance").textContent =
+      Number(wallet.bonusBalance || 0).toLocaleString("en-US") + " Br";
+  }
+
+  function setPickerVisible() {
+    boardPicker.hidden = false;
+    gameRoom.hidden = true;
+    additionalPicker.hidden = true;
+    gameRoomMain.hidden = false;
+    document.querySelector(".app")?.classList.remove("game-active");
+  }
+
+  function setRoomVisible() {
+    boardPicker.hidden = true;
+    gameRoom.hidden = false;
+    gameRoomMain.hidden = false;
+    additionalPicker.hidden = true;
+    document.querySelector(".app")?.classList.add("game-active");
+  }
+
+  function getAvailability(number) {
+    return state?.availableBoards?.find(item => Number(item.boardNumber) === number)?.available !== false;
+  }
+
+  function renderChoices(container, start, end, selected, availability, className, onSelect) {
+    container.replaceChildren();
+    for (let number = start; number <= end; number++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = String(number);
+      const available = availability(number);
+      button.disabled = !available;
+      if (!available) button.classList.add("already-added");
+      if (selected === number) button.classList.add("selected");
+      button.setAttribute("aria-pressed", selected === number ? "true" : "false");
+      button.addEventListener("click", () => onSelect(number));
+      container.appendChild(button);
+    }
+  }
+
+  async function loadPreview(number, target, additional = false) {
+    const requestId = ++previewRequest;
+    target.textContent = "Loading cartela…";
+    try {
+      const result = await request("/board/" + number);
+      if (requestId !== previewRequest) return;
+      const rows = result.board.rows;
+      target.replaceChildren();
+      rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
+        const cell = document.createElement("span");
+        cell.className = "board-preview-cell" + (rowIndex === 2 && colIndex === 2 ? " free" : "");
+        cell.textContent = value === 0 ? "★" : String(value);
+        target.appendChild(cell);
+      }));
+      if (additional) target.setAttribute("aria-label", "Cartela " + number + " preview");
+    } catch (error) {
+      target.textContent = error.message;
+    }
+  }
+
+  function renderMainPicker() {
+    const busy = state?.match?.status === "playing" || state?.match?.status === "completed";
+    renderChoices(
+      boardChoices,
+      1,
+      100,
+      selectedBoardNumber,
+      number => !busy && getAvailability(number),
+      "board-choice",
+      number => {
+        selectedBoardNumber = number;
+        confirmBoardButton.disabled = false;
+        renderMainPicker();
+        loadPreview(number, boardPreview);
+      }
+    );
+    confirmBoardButton.disabled = !selectedBoardNumber || busy || !getAvailability(selectedBoardNumber);
+    if (busy && !state?.joined) {
+      showMessage("A match is already running. Please wait for the next match.");
+    } else if (!state?.match) {
+      showMessage("Free game. Select a cartela to enter the room.");
+    } else {
+      showMessage("Select a cartela to enter the current room.");
+    }
+  }
+
+  function ballLetter(number) {
+    if (number <= 15) return "B";
+    if (number <= 30) return "I";
+    if (number <= 45) return "N";
+    if (number <= 60) return "G";
+    return "O";
+  }
+
+  function renderCalledNumbers(calledNumbers) {
+    const called = new Set((calledNumbers || []).map(Number));
+    const container = $("calledNumbersBoard");
+    container.replaceChildren();
+    for (let number = 1; number <= 75; number++) {
+      const cell = document.createElement("span");
+      cell.className = "called-number" + (called.has(number) ? " called" : "");
+      cell.textContent = String(number);
+      container.appendChild(cell);
+    }
+  }
+
+  function renderRecentCalls(calledNumbers) {
+    const container = document.querySelector(".recent-calls");
+    if (!container) return;
+    container.replaceChildren();
+    (calledNumbers || []).slice(-5).reverse().forEach(number => {
+      const ball = document.createElement("span");
+      ball.className = "recent-call recent-" + ballLetter(Number(number)).toLowerCase();
+      ball.textContent = ballLetter(Number(number)) + number;
+      container.appendChild(ball);
+    });
+  }
+
+  function renderPlayerCards(boards, calledNumbers, canMark) {
+    const container = $("playerCardsContainer");
+    container.replaceChildren();
+    const called = new Set((calledNumbers || []).map(Number));
+
+    (boards || []).forEach(board => {
+      const area = document.createElement("section");
+      area.className = "player-card-area";
+      area.dataset.boardNumber = String(board.boardNumber);
+
+      const letters = document.createElement("div");
+      letters.className = "bingo-letters player-letters";
+      ["B", "I", "N", "G", "O"].forEach(letter => {
+        const span = document.createElement("span");
+        span.textContent = letter;
+        letters.appendChild(span);
+      });
+      area.appendChild(letters);
+
+      const grid = document.createElement("div");
+      grid.className = "player-card-grid";
+      const marked = markedByBoard.get(Number(board.boardNumber)) || new Set();
+
+      board.rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "player-cell";
+        const free = rowIndex === 2 && colIndex === 2;
+        if (free) {
+          cell.classList.add("free", "marked");
+          cell.textContent = "★";
+          cell.disabled = true;
+        } else {
+          cell.textContent = String(value);
+          if (marked.has(Number(value))) cell.classList.add("marked");
+          cell.disabled = !canMark || !called.has(Number(value));
+          cell.addEventListener("click", () => {
+            const next = markedByBoard.get(Number(board.boardNumber)) || new Set();
+            if (next.has(Number(value))) next.delete(Number(value));
+            else next.add(Number(value));
+            markedByBoard.set(Number(board.boardNumber), next);
+            renderPlayerCards(boards, calledNumbers, canMark);
+          });
+        }
+        grid.appendChild(cell);
+      }));
+      area.appendChild(grid);
+
+      const caption = document.createElement("p");
+      caption.className = "player-board-caption";
+      caption.textContent = "Cartela ";
+      const number = document.createElement("strong");
+      number.textContent = String(board.boardNumber);
+      caption.appendChild(number);
+      area.appendChild(caption);
+      container.appendChild(area);
+    });
+  }
+
+  function renderRoom() {
+    if (!state?.match) return setPickerVisible();
+    setRoomVisible();
+
+    const info = document.querySelectorAll(".game-info-bar > div strong");
+    if (info[0]) info[0].textContent = state.match.matchId || "—";
+    if (info[1]) info[1].textContent = String(state.match.playerCount || 0);
+    if (info[2]) info[2].textContent = state.match.status === "countdown"
+      ? countdownText(state.match.countdownEndsAt)
+      : state.match.status === "playing" ? "Playing"
+      : state.match.status === "completed" ? "Finished" : "Waiting";
+    if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);
+
+    const current = Number(state.match.currentCall || 0);
+    const currentCall = document.querySelector(".current-call-panel strong");
+    if (currentCall) currentCall.textContent = current ? ballLetter(current) + current : "—";
+
+    renderCalledNumbers(state.match.calledNumbers || []);
+    renderRecentCalls(state.match.calledNumbers || []);
+    renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status === "playing");
+
+    const bingoButton = $("bingoBtn");
+    bingoButton.disabled = state.match.status !== "playing";
+    bingoButton.textContent = state.match.status === "completed"
+      ? "MATCH FINISHED"
+      : state.match.status === "countdown" ? "STARTING SOON"
+      : state.match.status === "waiting" ? "WAITING FOR PLAYER" : "BINGO!";
+
+    const winner = state.match.winner;
+    if (winner) {
+      bingoButton.disabled = true;
+      showMessage(winner.displayName + " won with cartela " + winner.boardNumber + ".");
+    }
+    $("refreshGameBtn").disabled = false;
+    $("addBoardButton").disabled = state.match.status === "completed";
+    updateCountdownDisplay();
+  }
+
+  function countdownText(targetAt) {
+    if (!targetAt) return "—";
+    const seconds = Math.max(0, Math.ceil((Number(targetAt) - Date.now()) / 1000));
+    return seconds + "s";
+  }
+
+  function updateCountdownDisplay() {
+    if (!state?.match || state.match.status !== "countdown") return;
+    const info = document.querySelectorAll(".game-info-bar > div strong");
+    if (info[2]) info[2].textContent = countdownText(state.match.countdownEndsAt);
+  }
+
+  async function loadState() {
+    if (loading) return;
+    loading = true;
+    try {
+      state = await request("/state");
+      updateWallet(state.wallet);
+      if (state.joined && state.match) {
+        renderRoom();
+      } else {
+        setPickerVisible();
+        renderMainPicker();
+      }
+    } catch (error) {
+      showMessage(error.message);
+      if (!state?.joined) setPickerVisible();
+    } finally {
+      loading = false;
+    }
+  }
+
+  async function confirmJoin() {
+    if (!selectedBoardNumber || confirmBoardButton.disabled) return;
+    confirmBoardButton.disabled = true;
+    try {
+      state = await request("/join", {
+        method: "POST",
+        body: JSON.stringify({ boardNumbers: [selectedBoardNumber] })
+      });
+      updateWallet(state.wallet);
+      renderRoom();
+    } catch (error) {
+      showMessage(error.message);
+      await loadState();
+    }
+  }
+
+  function renderAdditionalChoices() {
+    renderChoices(
+      additionalChoices,
+      101,
+      200,
+      selectedAdditionalBoard,
+      number => getAvailability(number),
+      "additional-board-choice",
+      number => {
+        selectedAdditionalBoard = number;
+        confirmAdditionalButton.disabled = false;
+        renderAdditionalChoices();
+        loadPreview(number, additionalPreview, true);
+      }
+    );
+  }
+
+  function openAdditionalPicker() {
+    if (!state?.joined) return;
+    gameRoomMain.hidden = true;
+    additionalPicker.hidden = false;
+    selectedAdditionalBoard = null;
+    confirmAdditionalButton.disabled = true;
+    additionalPreview.textContent = "Select a board to preview it";
+    renderAdditionalChoices();
+  }
+
+  async function confirmAdditionalBoard() {
+    if (!selectedAdditionalBoard || confirmAdditionalButton.disabled) return;
+    confirmAdditionalButton.disabled = true;
+    try {
+      state = await request("/add-board", {
+        method: "POST",
+        body: JSON.stringify({ boardNumber: selectedAdditionalBoard })
+      });
+      updateWallet(state.wallet);
+      renderRoom();
+    } catch (error) {
+      additionalPreview.textContent = error.message;
+      confirmAdditionalButton.disabled = false;
+    }
+  }
+
+  async function claimBingo() {
+    $("bingoBtn").disabled = true;
+    try {
+      const result = await request("/claim", { method: "POST", body: "{}" });
+      showMessage(result.winner.displayName + " won with cartela " + result.winner.boardNumber + ".");
+      await loadState();
+    } catch (error) {
+      showMessage(error.message);
+      await loadState();
+    }
+  }
+
+  async function leaveGame() {
+    try {
+      await request("/leave", { method: "POST", body: "{}" });
+      state = null;
+      markedByBoard.clear();
+      selectedBoardNumber = null;
+      boardPreview.innerHTML = '<div class="selection-preview-empty">Select a board to preview it</div>';
+      setPickerVisible();
+      await loadState();
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
+
+  confirmBoardButton.addEventListener("click", confirmJoin);
+  $("refreshBoardButton").addEventListener("click", loadState);
+  $("refreshGameBtn").addEventListener("click", loadState);
+  $("bingoBtn").addEventListener("click", claimBingo);
+  $("leaveGameBtn").addEventListener("click", leaveGame);
+  $("addBoardButton").addEventListener("click", openAdditionalPicker);
+  confirmAdditionalButton.addEventListener("click", confirmAdditionalBoard);
+  $("cancelAdditionalBoardButton").addEventListener("click", () => {
+    additionalPicker.hidden = true;
+    gameRoomMain.hidden = false;
+    renderRoom();
+  });
+
+  loadState();
+
+  // One light refresh loop; the server owns the countdown and number-calling timer.
+  setInterval(() => {
+    updateCountdownDisplay();
+    pollCount += 1;
+    if (pollCount % 2 === 0 && state?.joined) loadState();
+  }, 1000);
+})();

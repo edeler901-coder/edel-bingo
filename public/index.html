@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#160d2b">
+  <title>Play Bingo | Bingo Champions</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="play-bingo/styles.css">
+</head>
+<body class="play-bingo-body">
+  <div class="app game-active play-bingo-theme">
+    <main class="play-bingo-page">
+      <section id="boardPicker" class="play-bingo-picker">
+        <div class="play-bingo-balances" aria-label="Player balances">
+          <div class="play-bingo-balance"><span>WALLET</span><strong id="playWalletBalance">—</strong></div>
+          <div class="play-bingo-balance"><span>BONUS</span><strong id="playBonusBalance">—</strong></div>
+          <div class="play-bingo-balance"><span>ENTRY FEE</span><strong>FREE</strong></div>
+        </div>
+        <div id="boardChoices" class="board-choices" aria-label="Boards 1 to 100"></div>
+        <p class="play-bingo-prize-note">Free test mode: no entry fee, no wallet deduction, and no prize pool.</p>
+        <div class="selection-bottom">
+          <div class="selection-board-preview" id="boardPreview">
+            <div class="selection-preview-empty">Select a board to preview it</div>
+          </div>
+          <div class="selection-actions">
+            <button type="button" id="confirmBoardButton" disabled>Select</button>
+            <button type="button" id="refreshBoardButton">Refresh</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="gameRoom" class="game-room" hidden>
+        <div id="gameRoomMain">
+      <div class="game-info-bar">
+          <div><span>Match</span><strong>—</strong></div>
+          <div><span>Players</span><strong>—</strong></div>
+          <div><span>Countdown</span><strong>—</strong></div>
+          <div><span>Call</span><strong>0</strong></div>
+          <button type="button" disabled aria-label="Sound"><span>Sound</span><strong>🔊</strong></button>
+        </div>
+        <div id="liveGameScreen">
+          <div class="live-game-layout">
+            <div class="left-game-column">
+              <div class="recent-calls-panel"><div class="recent-calls"></div></div>
+              <section class="called-board">
+                <div class="bingo-letters"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+                <div id="calledNumbersBoard" class="called-numbers-board"></div>
+              </section>
+            </div>
+            <section class="game-main">
+              <div class="current-call-panel"><span>Current Call</span><strong>—</strong></div>
+              <div id="playerCardsContainer" class="player-cards-container">
+                <section class="player-card-area" data-board-number="">
+                  <div class="bingo-letters player-letters"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+                  <div id="playerCardGrid" class="player-card-grid"></div>
+                  <p class="player-board-caption">Board number <strong id="playerBoardNumber">—</strong></p>
+                </section>
+              </div>
+            </section>
+          </div>
+          <button id="bingoBtn" type="button" disabled>BINGO!</button>
+          <div class="game-controls">
+            <button id="refreshGameBtn" type="button" disabled>↻ Refresh</button>
+            <button id="leaveGameBtn" type="button">Leave game</button>
+            <button id="addBoardButton" type="button">Add Board</button>
+          </div>
+        </div>
+        </div>
+          <section id="additionalBoardPicker" class="additional-board-picker" hidden>
+            <div class="additional-board-heading">Select another cartela (101–200)</div>
+            <div id="additionalBoardChoices" class="additional-board-choices" aria-label="Boards 101 to 200"></div>
+            <div class="additional-board-preview" id="additionalBoardPreview">Select a board to preview it</div>
+            <div class="additional-board-actions">
+              <button id="confirmAdditionalBoardButton" type="button" disabled>Add Selected Board</button>
+              <button id="cancelAdditionalBoardButton" type="button">Cancel</button>
+            </div>
+          </section>
+      </section>
+    </main>
+  </div>
+  <script src="play-bingo/app.js"></script>
+</body>
+</html>
