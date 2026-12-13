@@ -245,7 +245,7 @@
         } else {
           cell.textContent = String(value);
           if (marked.has(Number(value))) cell.classList.add("marked");
-          cell.disabled = !canMark || !called.has(Number(value));
+          cell.disabled = !canMark;
           cell.addEventListener("click", () => {
             const next = markedByBoard.get(Number(board.boardNumber)) || new Set();
             if (next.has(Number(value))) next.delete(Number(value));
@@ -290,7 +290,7 @@
     restoreMarksForCurrentMatch();
     renderCalledNumbers(state.match.calledNumbers || []);
     renderRecentCalls(state.match.calledNumbers || []);
-    renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status === "playing");
+    renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status !== "completed");
 
     const bingoButton = $("bingoBtn");
     bingoButton.disabled = state.match.status !== "playing";
