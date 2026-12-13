@@ -211,6 +211,7 @@
 
   function renderPlayerCards(boards, calledNumbers, canMark) {
     const container = $("playerCardsContainer");
+    container.classList.toggle("is-scrollable", (boards || []).length > 1);
     container.replaceChildren();
     const called = new Set((calledNumbers || []).map(Number));
 
