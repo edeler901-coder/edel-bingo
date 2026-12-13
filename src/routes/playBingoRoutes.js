@@ -89,6 +89,10 @@ router.post("/add-board", async (req, res) => {
   try {
     await addBoard(req.telegramUser.id, req.body.boardNumber);
     const state = await getMatchState(req.telegramUser.id);
+    state.wallet = {
+      balance: Number(req.playerAccount.balance || 0),
+      bonusBalance: Number(req.playerAccount.bonusBalance || 0)
+    };
     return res.json({ success: true, ...state });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
