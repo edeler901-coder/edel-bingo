@@ -64,7 +64,11 @@ async function advanceMatch() {
 
   const result = await ref.transaction(match => {
     const transactionNow = Date.now();
-    if (!match) return;
+    // Returning undefined aborts an RTDB transaction immediately. The first
+    // local callback can receive null before the server value is loaded; return
+    // null so RTDB can compare with server state and retry with the real match.
+    // If the server value is truly null, this is a harmless no-op.
+    if (!match) return null;
 
     if (match.status === "countdown") {
       const deadline = Number(match.countdownEndsAt || 0);
