@@ -381,12 +381,22 @@
       Number(state.match.countdownEndsAt || 0) > Date.now();
   }
 
+  function getDisplayMatchId(matchId) {
+    if (!matchId) return "—";
+    const value = String(matchId);
+    let hash = 0;
+    for (let i = 0; i < value.length; i++) {
+      hash = (hash * 31 + value.charCodeAt(i)) % 90000;
+    }
+    return String(10000 + hash);
+  }
+
   function renderRoom() {
     if (!state?.match) return setPickerVisible();
     setRoomVisible();
 
     const info = document.querySelectorAll(".game-info-bar > div strong");
-    if (info[0]) info[0].textContent = state.match.matchId || "—";
+    if (info[0]) info[0].textContent = getDisplayMatchId(state.match.matchId);
     if (info[1]) info[1].textContent = String(state.match.playerCount || 0);
     if (info[2]) info[2].textContent = state.match.status === "countdown"
       ? countdownText(state.match.countdownEndsAt)
