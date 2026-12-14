@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const { db } = require("../config/firebase");
-const { generateBoard } = require("./boardCatalog");
+const { ensureBoardCatalog } = require("./boardCatalog");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_BOARDS = 200;
@@ -19,39 +19,45 @@ function shuffleNumbers() {
 }
 
 let boardCache = null;
+let boardCachePromise = null;
 
-function buildBoardCache() {
+async function loadBoardCache() {
   if (boardCache) return boardCache;
-
-  const usedLayouts = new Set();
-  const catalog = {};
-  for (let boardNumber = 1; boardNumber <= TOTAL_BOARDS; boardNumber++) {
-    let attempt = 0;
-    let card;
-    let signature;
-    do {
-      card = generateBoard(boardNumber, attempt);
-      signature = JSON.stringify(card);
-      attempt += 1;
-    } while (usedLayouts.has(signature));
-    usedLayouts.add(signature);
-
-    const letters = ["B", "I", "N", "G", "O"];
-    const rows = Array.from({ length: 5 }, (_, row) =>
-      letters.map(letter => Number(card[letter][row]))
-    );
-    catalog[boardNumber] = { boardNumber, card, rows };
+  if (!boardCachePromise) {
+    boardCachePromise = ensureBoardCatalog().then(permanentCatalog => {
+      const catalog = {};
+      for (let number = 1; number <= TOTAL_BOARDS; number++) {
+        const saved = permanentCatalog?.[String(number)];
+        if (!saved?.card) {
+          throw new Error("Permanent cartela " + number + " is missing.");
+        }
+        const letters = ["B", "I", "N", "G", "O"];
+        const rows = Array.from({ length: 5 }, (_, row) =>
+          letters.map(letter => Number(saved.card[letter][row]))
+        );
+        catalog[number] = {
+          boardNumber: number,
+          card: saved.card,
+          rows
+        };
+      }
+      boardCache = catalog;
+      return boardCache;
+    }).catch(error => {
+      boardCachePromise = null;
+      throw error;
+    });
   }
-  boardCache = catalog;
-  return boardCache;
+  return boardCachePromise;
 }
 
-function getBoard(boardNumber) {
+async function getBoard(boardNumber) {
   const number = Number(boardNumber);
   if (!Number.isInteger(number) || number < 1 || number > TOTAL_BOARDS) {
     throw new Error("Invalid cartela number.");
   }
-  return buildBoardCache()[number];
+  const catalog = await loadBoardCache();
+  return catalog[number];
 }
 
 function createMatch(now = Date.now()) {
@@ -261,6 +267,7 @@ function hasFourCorners(boardNumber, calledNumbers) {
 
 async function claimBingo(telegramId, requestedBoardNumber = null) {
   const playerId = String(telegramId);
+  await loadBoardCache();
   let rejection = null;
   let winningRecord = null;
   const ref = db.ref(MATCH_PATH);
@@ -370,7 +377,8 @@ async function getMatchState(telegramId) {
     return { boardNumber, available: !used.has(boardNumber) };
   });
 
-  const playerBoards = (player?.boardNumbers || []).map(boardNumber => getBoard(boardNumber));
+  const catalog = await loadBoardCache();
+  const playerBoards = (player?.boardNumbers || []).map(boardNumber => catalog[Number(boardNumber)]).filter(Boolean);
 
   return {
     joined: Boolean(player),
