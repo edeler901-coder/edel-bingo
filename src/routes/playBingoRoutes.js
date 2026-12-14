@@ -40,9 +40,9 @@ router.get("/state", async (req, res) => {
   }
 });
 
-router.get("/board/:boardNumber", (req, res) => {
+router.get("/board/:boardNumber", async (req, res) => {
   try {
-    return res.json({ success: true, board: getBoard(req.params.boardNumber) });
+    return res.json({ success: true, board: await getBoard(req.params.boardNumber) });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
   }
