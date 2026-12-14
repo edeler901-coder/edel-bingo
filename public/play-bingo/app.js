@@ -492,18 +492,79 @@
     }
   }
 
-  async function claimBingo(boardNumber = null) {
-    if (!boardNumber) $("bingoBtn").disabled = true;
+  let claimInFlight = false;
+
+  function setClaimStatus(message, status = "info") {
+    const note = $("claimStatus");
+    if (!note) return;
+    note.hidden = false;
+    note.textContent = message;
+    note.dataset.status = status;
+  }
+
+  function createClaimId() {
+    return "pbclaim-" + Date.now().toString(36) + "-" +
+      Math.random().toString(36).slice(2, 10);
+  }
+
+  async function claimBingo(boardNumber) {
+    const number = Number(boardNumber);
+    if (!Number.isInteger(number) || number < 1 || number > 200) {
+      setClaimStatus("BINGO could not be sent: invalid cartela number.", "error");
+      return;
+    }
+    if (claimInFlight) {
+      setClaimStatus("Your BINGO claim is already being sent. Please wait.", "pending");
+      return;
+    }
+
+    claimInFlight = true;
+    const claimId = createClaimId();
+    const buttons = [...document.querySelectorAll(".cartela-bingo-button")];
+    buttons.forEach(button => { button.disabled = true; });
+    setClaimStatus("Sending BINGO claim for cartela " + number + "…", "pending");
+    console.info("[Play Bingo claim] button tapped", { claimId, boardNumber: number });
+
     try {
       const result = await request("/claim", {
         method: "POST",
-        body: JSON.stringify(boardNumber ? { boardNumber: Number(boardNumber) } : {})
+        headers: { "X-Play-Bingo-Claim-Id": claimId },
+        body: JSON.stringify({ boardNumber: number })
       });
-      showMessage(result.winner.displayName + " won with cartela " + result.winner.boardNumber + ".");
-      await loadState();
+
+      if (!result?.winner) {
+        throw new Error("The server response did not contain a confirmed winner.");
+      }
+
+      const winner = result.winner;
+      setClaimStatus(
+        "BINGO ACCEPTED — " + winner.displayName + " won with cartela " + winner.boardNumber + ".",
+        "success"
+      );
+      console.info("[Play Bingo claim] accepted", { claimId, boardNumber: number });
+
+      try {
+        await loadState();
+      } catch (refreshError) {
+        console.warn("[Play Bingo claim] state refresh failed after accepted claim", {
+          claimId, message: refreshError.message
+        });
+      }
     } catch (error) {
-      showMessage(error.message);
-      await loadState();
+      console.error("[Play Bingo claim] failed", { claimId, boardNumber: number, message: error.message });
+      setClaimStatus("BINGO REJECTED — " + error.message, "error");
+      try {
+        await loadState();
+      } catch (refreshError) {
+        console.warn("[Play Bingo claim] state refresh failed after rejected claim", {
+          claimId, message: refreshError.message
+        });
+      }
+    } finally {
+      claimInFlight = false;
+      if (state?.match?.status === "playing" || state?.match?.status === "claiming") {
+        buttons.forEach(button => { button.disabled = false; });
+      }
     }
   }
 
