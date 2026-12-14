@@ -188,16 +188,31 @@ async function addBoard(telegramId, boardNumber) {
     throw new Error("Select a valid cartela.");
   }
 
-  let rejection = null;
   const ref = db.ref(MATCH_PATH);
-  const result = await ref.transaction(match => {
+
+  // Read the authoritative match first so a missing local transaction value
+  // cannot be mistaken for a player who is not in the match.
+  const initialSnapshot = await ref.once("value");
+  const initialMatch = initialSnapshot.val();
+
+  if (!initialMatch?.players?.[playerId]) {
+    throw new Error("You are not in the current match. Please rejoin and try again.");
+  }
+
+  let rejection = null;
+  const result = await ref.transaction(currentMatch => {
     rejection = null;
     const now = Date.now();
 
+    // Firebase may invoke the updater with an empty local value. Use the
+    // server snapshot already verified above; transaction conflict checks
+    // will rerun this updater with the latest value if the match changed.
+    const match = currentMatch || initialMatch;
     if (!match?.players?.[playerId]) {
       rejection = "You are not in the current match.";
       return;
     }
+
     if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
       rejection = "The countdown has ended. Cartelas are locked while the game starts.";
       return;
