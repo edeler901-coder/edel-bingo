@@ -7,6 +7,12 @@
   <title>Play Bingo | Bingo Champions</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="play-bingo/styles.css">
+  <style>
+    .claim-status{margin:0 0 10px;padding:10px 12px;border:1px solid #ffffff26;border-radius:10px;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;line-height:1.4;text-align:center;overflow-wrap:anywhere}
+    .claim-status[data-status="pending"]{border-color:#f2c34b;color:#ffe18a}
+    .claim-status[data-status="success"]{border-color:#38c989;color:#7ff0b6}
+    .claim-status[data-status="error"]{border-color:#ff6878;color:#ff9ba6}
+  </style>
 </head>
 <body class="play-bingo-body">
   <div class="app game-active play-bingo-theme">
@@ -32,6 +38,7 @@
 
       <section id="gameRoom" class="game-room" hidden>
         <div id="gameRoomMain">
+      <p id="claimStatus" class="claim-status" role="status" aria-live="polite" hidden></p>
       <div class="game-info-bar">
           <div><span>Match</span><strong id="playBingoDisplayMatchId">—</strong></div>
           <div><span>Players</span><strong>—</strong></div>
@@ -79,6 +86,6 @@
       </section>
     </main>
   </div>
-  <script src="play-bingo/app.js?v=20261214-engine-v3"></script>
+  <script src="play-bingo/app.js?v=20261214-claim-pipeline-v1"></script>
 </body>
 </html>
