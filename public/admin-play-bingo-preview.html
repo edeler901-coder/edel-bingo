@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#160d2b">
+  <title>Play Bingo — Admin Design Preview</title>
+  <link rel="stylesheet" href="play-bingo/styles.css">
+  <style>
+    .admin-preview-label{width:min(100%,480px);margin:0 auto 8px;padding:0 8px;color:#f2c34b;font:900 11px Arial,sans-serif;letter-spacing:1px;text-align:center}
+    .admin-preview-note{width:min(100%,480px);margin:0 auto 18px;padding:0 8px;color:#b6a7d2;font:11px/1.4 Arial,sans-serif;text-align:center}
+    .admin-preview-divider{width:min(100%,480px);height:1px;margin:28px auto;background:#ffffff24}
+    .admin-preview-game .game-info-bar{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .admin-preview-game .game-info-bar>button{cursor:default}
+    .admin-preview-game button{pointer-events:none}
+  </style>
+</head>
+<body class="play-bingo-body">
+  <div class="admin-preview-label">BOARD SELECTION — DESIGN PREVIEW</div>
+  <div class="admin-preview-note">Visual layout only. These controls do not perform actions.</div>
+  <div class="app game-active play-bingo-theme">
+    <main class="play-bingo-page">
+      <section id="boardPicker" class="play-bingo-picker">
+        <div class="play-bingo-balances" aria-label="Sample balances">
+          <div class="play-bingo-balance"><span>WALLET</span><strong>1,250 Br</strong></div>
+          <div class="play-bingo-balance"><span>BONUS</span><strong>300 Br</strong></div>
+          <div class="play-bingo-balance"><span>HOUSE / CARTELA</span><strong>2 Br</strong></div>
+        </div>
+        <div id="boardChoices" class="board-choices" aria-label="Boards 1 to 100">
+          <button type="button" class="board-choice" aria-pressed="false">1</button>
+          <button type="button" class="board-choice" aria-pressed="false">2</button>
+          <button type="button" class="board-choice" aria-pressed="false">3</button>
+          <button type="button" class="board-choice" aria-pressed="false">4</button>
+          <button type="button" class="board-choice" aria-pressed="false">5</button>
+          <button type="button" class="board-choice" aria-pressed="false">6</button>
+          <button type="button" class="board-choice" aria-pressed="false">7</button>
+          <button type="button" class="board-choice" aria-pressed="false">8</button>
+          <button type="button" class="board-choice" aria-pressed="false">9</button>
+          <button type="button" class="board-choice" aria-pressed="false">10</button>
+          <button type="button" class="board-choice" aria-pressed="false">11</button>
+          <button type="button" class="board-choice" aria-pressed="false">12</button>
+          <button type="button" class="board-choice" aria-pressed="false">13</button>
+          <button type="button" class="board-choice" aria-pressed="false">14</button>
+          <button type="button" class="board-choice" aria-pressed="false">15</button>
+          <button type="button" class="board-choice" aria-pressed="false">16</button>
+          <button type="button" class="board-choice" aria-pressed="false">17</button>
+          <button type="button" class="board-choice" aria-pressed="false">18</button>
+          <button type="button" class="board-choice" aria-pressed="false">19</button>
+          <button type="button" class="board-choice" aria-pressed="false">20</button>
+          <button type="button" class="board-choice" aria-pressed="false">21</button>
+          <button type="button" class="board-choice" aria-pressed="false">22</button>
+          <button type="button" class="board-choice" aria-pressed="false">23</button>
+          <button type="button" class="board-choice" aria-pressed="false">24</button>
+          <button type="button" class="board-choice" aria-pressed="false">25</button>
+          <button type="button" class="board-choice" aria-pressed="false">26</button>
+          <button type="button" class="board-choice" aria-pressed="false">27</button>
+          <button type="button" class="board-choice" aria-pressed="false">28</button>
+          <button type="button" class="board-choice" aria-pressed="false">29</button>
+          <button type="button" class="board-choice" aria-pressed="false">30</button>
+          <button type="button" class="board-choice" aria-pressed="false">31</button>
+          <button type="button" class="board-choice" aria-pressed="false">32</button>
+          <button type="button" class="board-choice" aria-pressed="false">33</button>
+          <button type="button" class="board-choice" aria-pressed="false">34</button>
+          <button type="button" class="board-choice" aria-pressed="false">35</button>
+          <button type="button" class="board-choice" aria-pressed="false">36</button>
+          <button type="button" class="board-choice" aria-pressed="false">37</button>
+          <button type="button" class="board-choice" aria-pressed="false">38</button>
+          <button type="button" class="board-choice" aria-pressed="false">39</button>
+          <button type="button" class="board-choice" aria-pressed="false">40</button>
+          <button type="button" class="board-choice" aria-pressed="false">41</button>
+          <button type="button" class="board-choice selected" aria-pressed="true">42</button>
+          <button type="button" class="board-choice" aria-pressed="false">43</button>
+          <button type="button" class="board-choice" aria-pressed="false">44</button>
+          <button type="button" class="board-choice" aria-pressed="false">45</button>
+          <button type="button" class="board-choice" aria-pressed="false">46</button>
+          <button type="button" class="board-choice" aria-pressed="false">47</button>
+          <button type="button" class="board-choice" aria-pressed="false">48</button>
+          <button type="button" class="board-choice" aria-pressed="false">49</button>
+          <button type="button" class="board-choice" aria-pressed="false">50</button>
+          <button type="button" class="board-choice" aria-pressed="false">51</button>
+          <button type="button" class="board-choice" aria-pressed="false">52</button>
+          <button type="button" class="board-choice" aria-pressed="false">53</button>
+          <button type="button" class="board-choice" aria-pressed="false">54</button>
+          <button type="button" class="board-choice" aria-pressed="false">55</button>
+          <button type="button" class="board-choice" aria-pressed="false">56</button>
+          <button type="button" class="board-choice" aria-pressed="false">57</button>
+          <button type="button" class="board-choice" aria-pressed="false">58</button>
+          <button type="button" class="board-choice" aria-pressed="false">59</button>
+          <button type="button" class="board-choice" aria-pressed="false">60</button>
+          <button type="button" class="board-choice" aria-pressed="false">61</button>
+          <button type="button" class="board-choice" aria-pressed="false">62</button>
+          <button type="button" class="board-choice" aria-pressed="false">63</button>
+          <button type="button" class="board-choice" aria-pressed="false">64</button>
+          <button type="button" class="board-choice" aria-pressed="false">65</button>
+          <button type="button" class="board-choice" aria-pressed="false">66</button>
+          <button type="button" class="board-choice" aria-pressed="false">67</button>
+          <button type="button" class="board-choice" aria-pressed="false">68</button>
+          <button type="button" class="board-choice" aria-pressed="false">69</button>
+          <button type="button" class="board-choice" aria-pressed="false">70</button>
+          <button type="button" class="board-choice" aria-pressed="false">71</button>
+          <button type="button" class="board-choice" aria-pressed="false">72</button>
+          <button type="button" class="board-choice" aria-pressed="false">73</button>
+          <button type="button" class="board-choice" aria-pressed="false">74</button>
+          <button type="button" class="board-choice" aria-pressed="false">75</button>
+          <button type="button" class="board-choice" aria-pressed="false">76</button>
+          <button type="button" class="board-choice" aria-pressed="false">77</button>
+          <button type="button" class="board-choice" aria-pressed="false">78</button>
+          <button type="button" class="board-choice" aria-pressed="false">79</button>
+          <button type="button" class="board-choice" aria-pressed="false">80</button>
+          <button type="button" class="board-choice" aria-pressed="false">81</button>
+          <button type="button" class="board-choice" aria-pressed="false">82</button>
+          <button type="button" class="board-choice" aria-pressed="false">83</button>
+          <button type="button" class="board-choice" aria-pressed="false">84</button>
+          <button type="button" class="board-choice" aria-pressed="false">85</button>
+          <button type="button" class="board-choice" aria-pressed="false">86</button>
+          <button type="button" class="board-choice" aria-pressed="false">87</button>
+          <button type="button" class="board-choice" aria-pressed="false">88</button>
+          <button type="button" class="board-choice" aria-pressed="false">89</button>
+          <button type="button" class="board-choice" aria-pressed="false">90</button>
+          <button type="button" class="board-choice" aria-pressed="false">91</button>
+          <button type="button" class="board-choice" aria-pressed="false">92</button>
+          <button type="button" class="board-choice" aria-pressed="false">93</button>
+          <button type="button" class="board-choice" aria-pressed="false">94</button>
+          <button type="button" class="board-choice" aria-pressed="false">95</button>
+          <button type="button" class="board-choice" aria-pressed="false">96</button>
+          <button type="button" class="board-choice" aria-pressed="false">97</button>
+          <button type="button" class="board-choice" aria-pressed="false">98</button>
+          <button type="button" class="board-choice" aria-pressed="false">99</button>
+          <button type="button" class="board-choice" aria-pressed="false">100</button>
+        </div>
+        <p class="play-bingo-prize-note">Each cartela: 2 Br to house + 8 Br to prize pool. Winner takes the full prize pool.</p>
+        <div class="selection-bottom">
+          <div class="selection-board-preview" id="boardPreview">
+            <div class="preview-heading"><strong>Cartela #42</strong><span>Preview</span></div>
+            <div class="board-preview-cell">12</div>
+            <div class="board-preview-cell">4</div>
+            <div class="board-preview-cell">9</div>
+            <div class="board-preview-cell">13</div>
+            <div class="board-preview-cell">7</div>
+            <div class="board-preview-cell">2</div>
+            <div class="board-preview-cell">11</div>
+            <div class="board-preview-cell">6</div>
+            <div class="board-preview-cell">15</div>
+            <div class="board-preview-cell">1</div>
+            <div class="board-preview-cell">8</div>
+            <div class="board-preview-cell">10</div>
+            <div class="board-preview-cell free">★</div>
+            <div class="board-preview-cell">14</div>
+            <div class="board-preview-cell">3</div>
+            <div class="board-preview-cell">5</div>
+            <div class="board-preview-cell">13</div>
+            <div class="board-preview-cell">7</div>
+            <div class="board-preview-cell">12</div>
+            <div class="board-preview-cell">9</div>
+            <div class="board-preview-cell">6</div>
+            <div class="board-preview-cell">2</div>
+            <div class="board-preview-cell">14</div>
+            <div class="board-preview-cell">4</div>
+            <div class="board-preview-cell">11</div>
+          </div>
+          <div class="selection-actions">
+            <button type="button" id="confirmBoardButton">Select</button>
+            <button type="button" id="refreshBoardButton">Refresh</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="admin-preview-divider"></div>
+  <div class="admin-preview-label">GAME ROOM — DESIGN PREVIEW</div>
+  <div class="admin-preview-note">Visual layout only. No match is joined and no game actions are available.</div>
+  <div class="app game-active play-bingo-theme admin-preview-game">
+    <main class="play-bingo-page">
+      <section id="gameRoom" class="game-room">
+        <div id="gameRoomMain">
+          <div class="game-info-bar">
+            <div><span>Match</span><strong>PB-0008</strong></div>
+            <div><span>Players</span><strong>24</strong></div>
+            <div><span>Countdown</span><strong>LIVE</strong></div>
+            <div><span>Call</span><strong>10</strong></div>
+            <button type="button" aria-label="Sound"><span>Sound</span><strong>🔊</strong></button>
+          </div>
+          <div id="liveGameScreen">
+            <div class="live-game-layout">
+              <div class="left-game-column">
+                <div class="recent-calls-panel">
+                  <div class="recent-calls">
+                    <span class="recent-call recent-g">G58</span>
+                    <span class="recent-call recent-i">I27</span>
+                    <span class="recent-call recent-o">O72</span>
+                    <span class="recent-call recent-b">B04</span>
+                    <span class="recent-call recent-n">N42</span>
+                  </div>
+                </div>
+                <section class="called-board">
+                  <div class="bingo-letters"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+                  <div id="calledNumbersBoard" class="called-numbers-board">
+              <div class="called-number">1</div>
+              <div class="called-number">2</div>
+              <div class="called-number">3</div>
+              <div class="called-number called">4</div>
+              <div class="called-number">5</div>
+              <div class="called-number">6</div>
+              <div class="called-number">7</div>
+              <div class="called-number">8</div>
+              <div class="called-number">9</div>
+              <div class="called-number">10</div>
+              <div class="called-number">11</div>
+              <div class="called-number called">12</div>
+              <div class="called-number">13</div>
+              <div class="called-number">14</div>
+              <div class="called-number">15</div>
+              <div class="called-number">16</div>
+              <div class="called-number">17</div>
+              <div class="called-number called">18</div>
+              <div class="called-number">19</div>
+              <div class="called-number">20</div>
+              <div class="called-number">21</div>
+              <div class="called-number">22</div>
+              <div class="called-number">23</div>
+              <div class="called-number">24</div>
+              <div class="called-number">25</div>
+              <div class="called-number">26</div>
+              <div class="called-number called">27</div>
+              <div class="called-number">28</div>
+              <div class="called-number">29</div>
+              <div class="called-number">30</div>
+              <div class="called-number">31</div>
+              <div class="called-number">32</div>
+              <div class="called-number">33</div>
+              <div class="called-number called">34</div>
+              <div class="called-number">35</div>
+              <div class="called-number">36</div>
+              <div class="called-number">37</div>
+              <div class="called-number">38</div>
+              <div class="called-number">39</div>
+              <div class="called-number">40</div>
+              <div class="called-number">41</div>
+              <div class="called-number called">42</div>
+              <div class="called-number">43</div>
+              <div class="called-number">44</div>
+              <div class="called-number">45</div>
+              <div class="called-number">46</div>
+              <div class="called-number">47</div>
+              <div class="called-number">48</div>
+              <div class="called-number">49</div>
+              <div class="called-number">50</div>
+              <div class="called-number called">51</div>
+              <div class="called-number">52</div>
+              <div class="called-number">53</div>
+              <div class="called-number">54</div>
+              <div class="called-number">55</div>
+              <div class="called-number">56</div>
+              <div class="called-number">57</div>
+              <div class="called-number called">58</div>
+              <div class="called-number">59</div>
+              <div class="called-number">60</div>
+              <div class="called-number">61</div>
+              <div class="called-number">62</div>
+              <div class="called-number">63</div>
+              <div class="called-number">64</div>
+              <div class="called-number">65</div>
+              <div class="called-number called">66</div>
+              <div class="called-number">67</div>
+              <div class="called-number">68</div>
+              <div class="called-number">69</div>
+              <div class="called-number">70</div>
+              <div class="called-number">71</div>
+              <div class="called-number called">72</div>
+              <div class="called-number">73</div>
+              <div class="called-number">74</div>
+              <div class="called-number">75</div>
+                  </div>
+                </section>
+              </div>
+              <section class="game-main">
+                <div class="current-call-panel"><span>Current Call</span><strong>G58</strong></div>
+                <div id="playerCardsContainer" class="player-cards-container">
+                  <section class="player-card-area" data-board-number="42">
+                    <div class="bingo-letters player-letters"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+                    <div id="playerCardGrid" class="player-card-grid">
+                <div class="player-cell">4</div>
+                <div class="player-cell marked">18</div>
+                <div class="player-cell">32</div>
+                <div class="player-cell">48</div>
+                <div class="player-cell">63</div>
+                <div class="player-cell">7</div>
+                <div class="player-cell">22</div>
+                <div class="player-cell marked">37</div>
+                <div class="player-cell">53</div>
+                <div class="player-cell">68</div>
+                <div class="player-cell">2</div>
+                <div class="player-cell">25</div>
+                <div class="player-cell free">★</div>
+                <div class="player-cell marked">55</div>
+                <div class="player-cell">71</div>
+                <div class="player-cell">11</div>
+                <div class="player-cell">29</div>
+                <div class="player-cell">44</div>
+                <div class="player-cell">59</div>
+                <div class="player-cell">74</div>
+                <div class="player-cell">14</div>
+                <div class="player-cell">30</div>
+                <div class="player-cell">41</div>
+                <div class="player-cell">57</div>
+                <div class="player-cell">69</div>
+                    </div>
+                    <p class="player-board-caption">Board number <strong id="playerBoardNumber">42</strong></p>
+                  </section>
+                </div>
+              </section>
+            </div>
+            <button id="bingoBtn" type="button">BINGO!</button>
+            <div class="game-controls">
+              <button id="refreshGameBtn" type="button">↻ Refresh</button>
+              <button id="leaveGameBtn" type="button">← Back</button>
+              <button id="addBoardButton" type="button">Add Board</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
