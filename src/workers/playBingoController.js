@@ -3,7 +3,7 @@ const { db, admin } = require("../config/firebase");
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
 const CALL_INTERVAL_MS = 4000;
-const RESULT_DISPLAY_MS = 8000;
+const NO_WINNER_DISPLAY_MS = 0;
 let stopping = false;
 let lastReadDiagnosticAt = 0;
 
@@ -15,9 +15,11 @@ function nextPollDelay(match, now = Date.now()) {
     ? Number(match.countdownEndsAt || 0)
     : match.status === "playing"
       ? Number(match.nextCallAt || 0)
-      : match.status === "completed"
-        ? Number(match.resetAt || 0)
-        : 0;
+      : match.status === "claiming"
+        ? Number(match.claimBatchEndsAt || 0)
+        : match.status === "completed"
+          ? Number(match.resetAt || 0)
+          : 0;
 
   if (!deadline) return 1000;
   return Math.max(25, deadline - now);
@@ -55,12 +57,16 @@ async function advanceMatch() {
     Number(liveMatch.nextCallAt || 0) > 0 &&
     Number(liveMatch.nextCallAt) <= now;
 
+  const claimBatchDue =
+    liveMatch.status === "claiming" &&
+    Number(liveMatch.claimBatchEndsAt || 0) > 0 &&
+    Number(liveMatch.claimBatchEndsAt) <= now;
+
   const resetDue =
     liveMatch.status === "completed" &&
-    Number(liveMatch.resetAt || 0) > 0 &&
-    Number(liveMatch.resetAt) <= now;
+    Number(liveMatch.resetAt || 0) <= now;
 
-  if (!countdownDue && !callDue && !resetDue) return nextPollDelay(liveMatch, now);
+  if (!countdownDue && !callDue && !claimBatchDue && !resetDue) return nextPollDelay(liveMatch, now);
 
   const result = await ref.transaction(match => {
     const transactionNow = Date.now();
@@ -74,6 +80,21 @@ async function advanceMatch() {
       const deadline = Number(match.countdownEndsAt || 0);
       if (!deadline || deadline > transactionNow) return;
 
+      const pool = Array.isArray(match.numberPool) ? match.numberPool : [];
+      if (!pool.length) {
+        match.status = "completed";
+        match.completedAt = transactionNow;
+        match.resetAt = transactionNow + NO_WINNER_DISPLAY_MS;
+        match.nextCallAt = null;
+        return match;
+      }
+
+      const firstNumber = Number(pool.pop());
+      match.numberPool = pool;
+      match.calledNumbers = Array.isArray(match.calledNumbers) ? match.calledNumbers : [];
+      match.calledNumbers.push(firstNumber);
+      match.currentCall = firstNumber;
+      match.lastCalledAt = transactionNow;
       match.status = "playing";
       match.startedAt = transactionNow;
       match.nextCallAt = transactionNow + CALL_INTERVAL_MS;
@@ -110,9 +131,14 @@ async function advanceMatch() {
       return match;
     }
 
+    if (match.status === "claiming") {
+      const claimBatchEndsAt = Number(match.claimBatchEndsAt || 0);
+      if (claimBatchEndsAt && claimBatchEndsAt <= transactionNow) return null;
+    }
+
     if (match.status === "completed") {
       const resetAt = Number(match.resetAt || 0);
-      if (resetAt && resetAt <= transactionNow) return null;
+      if (resetAt <= transactionNow) return null;
     }
   });
 
@@ -132,7 +158,7 @@ async function advanceMatch() {
   } else if (match.status === "playing" && match.currentCall) {
     console.log("Play Bingo controller: number called", match.currentCall, "match:", match.matchId);
   } else if (match.status === "playing") {
-    console.log("Play Bingo controller: countdown completed", match.matchId);
+    console.log("Play Bingo controller: game active", match.matchId);
   } else if (match.status === "completed") {
     console.log("Play Bingo controller: match completed", match.matchId);
   }

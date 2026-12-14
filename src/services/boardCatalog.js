@@ -1,7 +1,7 @@
 
 const { db } = require("../config/firebase");
 
-const TOTAL_BOARDS = 100;
+const TOTAL_BOARDS = 200;
 
 const COLUMNS = {
   B: [1, 15],
@@ -118,7 +118,7 @@ async function ensureBoardCatalog() {
     throw new Error("Unable to initialize permanent board catalog.");
   }
 
-  console.log("Permanent Bingo boards ready: 100");
+  console.log("Permanent Bingo boards ready: 200");
 
   return result.snapshot.val();
 }

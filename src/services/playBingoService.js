@@ -7,7 +7,7 @@ const TOTAL_BOARDS = 200;
 const TOTAL_NUMBERS = 75;
 const COUNTDOWN_MS = 30000;
 const CALL_INTERVAL_MS = 4000;
-const RESULT_DISPLAY_MS = 8000;
+const CLAIM_BATCH_MS = 300;
 
 function shuffleNumbers() {
   const values = Array.from({ length: TOTAL_NUMBERS }, (_, index) => index + 1);
@@ -89,7 +89,7 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
   const playerId = String(telegramId);
   const boardNumbers = [...new Set((requestedBoards || []).map(Number))];
 
-  if (!playerId || !boardNumbers.length ||
+  if (!playerId || !boardNumbers.length || boardNumbers.length > 10 ||
       boardNumbers.some(number =>
         !Number.isInteger(number) || number < 1 || number > TOTAL_BOARDS
       )) {
@@ -109,7 +109,7 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
     if (!match) match = createMatch(now);
 
     const existingPlayer = match.players?.[playerId];
-    if (match.status === "completed") {
+    if (match.status === "completed" || match.status === "claiming") {
       rejection = "The previous match is finishing. Please try again.";
       return;
     }
@@ -123,6 +123,11 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
     }
 
     const used = usedBoardNumbers(match, playerId);
+    if ((existingPlayer?.boardNumbers?.length || 0) + boardNumbers.filter(number => !(existingPlayer?.boardNumbers || []).map(Number).includes(number)).length > 10) {
+      rejection = "You can select a maximum of 10 cartelas.";
+      return;
+    }
+
     for (const number of boardNumbers) {
       if (used.has(number)) {
         rejection = "Cartela " + number + " is already selected by another player.";
@@ -199,6 +204,11 @@ async function addBoard(telegramId, boardNumber) {
     const player = match.players[playerId];
     player.boardNumbers = Array.isArray(player.boardNumbers) ? player.boardNumbers : [];
 
+    if (player.boardNumbers.length >= 10) {
+      rejection = "You can select a maximum of 10 cartelas.";
+      return;
+    }
+
     if (player.boardNumbers.includes(number)) {
       rejection = "You have already selected this cartela.";
       return;
@@ -263,9 +273,7 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
       ? match.winners
       : match?.winner ? [match.winner] : [];
     const claimWindowOpen = match?.status === "playing" ||
-      (match?.status === "completed" &&
-       Number(match.resetAt || 0) > now &&
-       existingWinners.length > 0);
+      (match?.status === "claiming" && Number(match.claimBatchEndsAt || 0) >= now);
 
     if (!match || !claimWindowOpen) {
       rejection = "The match is not active.";
@@ -303,9 +311,9 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
     match.winners = [...existingWinners, winningRecord];
     match.winner = match.winners[0];
     if (match.status === "playing") {
-      match.status = "completed";
+      match.status = "claiming";
+      match.claimBatchEndsAt = now + CLAIM_BATCH_MS;
       match.completedAt = now;
-      match.resetAt = now + RESULT_DISPLAY_MS;
       match.nextCallAt = null;
     }
     return match;
