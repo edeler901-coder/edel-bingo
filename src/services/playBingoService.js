@@ -262,8 +262,9 @@ function hasWinningPattern(boardNumber, calledNumbers) {
   for (let row = 0; row < 5; row++) {
     lines.push(letters.map(letter => card[letter][row]));
   }
-  for (let column = 0; column < 5; column++) {
-    lines.push(letters.map(letter => card[letter][column]));
+  // Each B/I/N/G/O array is a vertical column on the cartela.
+  for (const letter of letters) {
+    lines.push(card[letter]);
   }
   lines.push(
     Array.from({ length: 5 }, (_, index) => card[letters[index]][index]),
