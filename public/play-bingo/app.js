@@ -25,6 +25,7 @@
   const telegramUserId = String(tg?.initDataUnsafe?.user?.id || "unknown");
   let markedMatchId = null;
   let renderedPlayerCardsKey = null;
+  let winnerPopupDismissedMatchId = null;
 
   function restoreMarksForCurrentMatch() {
     const matchId = state?.match?.matchId;
@@ -306,6 +307,29 @@
     return String(10000 + hash);
   }
 
+  function renderWinnerPopup(winners) {
+    const popup = $("winnerPopup");
+    const message = $("winnerPopupMessage");
+    if (!popup || !message) return;
+    const matchId = state?.match?.matchId || null;
+    if (!matchId || !winners.length || winnerPopupDismissedMatchId === matchId) {
+      popup.hidden = true;
+      return;
+    }
+    const currentPlayerWon = winners.some(winner =>
+      String(winner.telegramId) === telegramUserId
+    );
+    const winnerDetails = winners.map(winner =>
+      winner.displayName + " · Cartela " + winner.boardNumber
+    ).join(" and ");
+    $("winnerPopupTitle").textContent = currentPlayerWon ? "YOU WON!" : "BINGO WINNER!";
+    message.textContent = currentPlayerWon
+      ? "Congratulations! Your BINGO was confirmed with cartela " +
+        winners.find(winner => String(winner.telegramId) === telegramUserId).boardNumber + "!"
+      : winnerDetails + (winners.length === 1 ? " won the game!" : " are the winners!");
+    popup.hidden = false;
+  }
+
   function renderRoom() {
     if (!state?.match) return setPickerVisible();
     setRoomVisible();
@@ -338,6 +362,7 @@
     bingoButton.hidden = true;
     const winners = state.match.winners || (state.match.winner ? [state.match.winner] : []);
     const alreadyClaimed = winners.some(winner => String(winner.telegramId) === telegramUserId);
+    renderWinnerPopup(winners);
     const claimWindowOpen = state.match.status === "claiming" &&
       Number(state.match.resetAt || 0) > Date.now() && winners.length > 0;
     bingoButton.disabled = state.match.status !== "playing" && !(claimWindowOpen && !alreadyClaimed);
@@ -583,6 +608,10 @@
     claimBingo(button.dataset.boardNumber);
   });
   $("leaveGameBtn").addEventListener("click", leaveGame);
+  $("winnerPopupClose")?.addEventListener("click", () => {
+    winnerPopupDismissedMatchId = state?.match?.matchId || null;
+    $("winnerPopup").hidden = true;
+  });
   $("addBoardButton").addEventListener("click", openAdditionalPicker);
   confirmAdditionalButton.addEventListener("click", confirmAdditionalBoard);
   $("cancelAdditionalBoardButton").addEventListener("click", () => {
