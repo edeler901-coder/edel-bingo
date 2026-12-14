@@ -249,7 +249,7 @@ function hasFourCorners(boardNumber, calledNumbers) {
     .every(number => called.has(Number(number)));
 }
 
-async function claimBingo(telegramId) {
+async function claimBingo(telegramId, requestedBoardNumber = null) {
   const playerId = String(telegramId);
   let rejection = null;
   let winningRecord = null;
@@ -282,8 +282,13 @@ async function claimBingo(telegramId) {
       return;
     }
 
-    const boardNumber = (player.boardNumbers || [])
-      .find(number => hasWinningPattern(number, match.calledNumbers || []));
+    const playerBoards = (player.boardNumbers || []).map(Number);
+    const boardNumber = requestedBoardNumber == null
+      ? playerBoards.find(number => hasWinningPattern(number, match.calledNumbers || []))
+      : playerBoards.includes(Number(requestedBoardNumber)) &&
+        hasWinningPattern(Number(requestedBoardNumber), match.calledNumbers || [])
+        ? Number(requestedBoardNumber)
+        : null;
     if (!boardNumber) {
       rejection = "Your cartela has not completed a winning pattern.";
       return;
