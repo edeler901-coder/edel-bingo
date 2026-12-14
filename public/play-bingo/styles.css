@@ -444,6 +444,9 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active #liveGameScreen.has-multiple-cartelas #bingoBtn {
   display: none;
 }
+.app.game-active .player-cards-container.has-multiple-cartelas .player-board-caption {
+  display: none;
+}
 .app.game-active .player-cards-container.has-multiple-cartelas .cartela-bingo-button {
   display: block;
   width: 100%;
@@ -459,7 +462,10 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   font-weight: 900;
 }
 
+.app.game-active .game-main { min-height: 0; }
 .app.game-active .player-cards-container.has-multiple-cartelas {
+  display: block;
+  height: calc(100dvh - 180px);
   max-height: calc(100dvh - 180px);
   min-height: 0;
   overflow-y: auto;
