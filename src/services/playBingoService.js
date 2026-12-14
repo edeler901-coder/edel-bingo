@@ -237,7 +237,8 @@ async function addBoard(telegramId, boardNumber) {
 }
 
 function hasWinningPattern(boardNumber, calledNumbers) {
-  const card = getBoard(boardNumber).card;
+  const card = boardCache?.[Number(boardNumber)]?.card;
+  if (!card) return false;
   const called = new Set((calledNumbers || []).map(Number));
   const letters = ["B", "I", "N", "G", "O"];
   const isMarked = number => Number(number) === 0 || called.has(Number(number));
@@ -259,7 +260,8 @@ function hasWinningPattern(boardNumber, calledNumbers) {
 }
 
 function hasFourCorners(boardNumber, calledNumbers) {
-  const card = getBoard(boardNumber).card;
+  const card = boardCache?.[Number(boardNumber)]?.card;
+  if (!card) return false;
   const called = new Set((calledNumbers || []).map(Number));
   return [card.B[0], card.O[0], card.B[4], card.O[4]]
     .every(number => called.has(Number(number)));
