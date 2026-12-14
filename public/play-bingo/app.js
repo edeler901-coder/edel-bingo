@@ -298,8 +298,8 @@
         cartelaBingoButton.type = "button";
         cartelaBingoButton.className = "cartela-bingo-button";
         cartelaBingoButton.textContent = "BINGO · " + board.boardNumber;
+        cartelaBingoButton.dataset.boardNumber = String(board.boardNumber);
         cartelaBingoButton.disabled = !canClaim;
-        cartelaBingoButton.addEventListener("click", () => claimBingo(board.boardNumber));
         area.appendChild(cartelaBingoButton);
       }
       container.appendChild(area);
@@ -594,7 +594,11 @@
   confirmBoardButton.addEventListener("click", confirmJoin);
   $("refreshBoardButton").addEventListener("click", loadState);
   $("refreshGameBtn").addEventListener("click", loadState);
-  $("bingoBtn").addEventListener("click", claimBingo);
+  $("playerCardsContainer").addEventListener("click", event => {
+    const button = event.target.closest(".cartela-bingo-button");
+    if (!button || button.disabled) return;
+    claimBingo(button.dataset.boardNumber);
+  });
   $("leaveGameBtn").addEventListener("click", leaveGame);
   $("addBoardButton").addEventListener("click", openAdditionalPicker);
   confirmAdditionalButton.addEventListener("click", confirmAdditionalBoard);
