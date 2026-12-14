@@ -24,6 +24,21 @@ function getDisplayName(req) {
   ).trim();
 }
 
+router.use((req, res, next) => {
+  if (req.method === "POST" && req.path === "/claim") {
+    const claimId = String(req.headers["x-play-bingo-claim-id"] || "missing");
+    console.info("[PB_CLAIM] request received", {
+      claimId,
+      hasTelegramInitData: Boolean(req.headers["x-telegram-init-data"]),
+      contentType: req.get("content-type") || null
+    });
+    res.on("finish", () => {
+      console.info("[PB_CLAIM] HTTP response", { claimId, statusCode: res.statusCode });
+    });
+  }
+  next();
+});
+
 router.use(requireTelegramAuth);
 
 router.get("/state", async (req, res) => {
@@ -100,11 +115,28 @@ router.post("/add-board", async (req, res) => {
 });
 
 router.post("/claim", async (req, res) => {
+  const claimId = String(req.headers["x-play-bingo-claim-id"] || "missing");
+  const boardNumber = Number(req.body?.boardNumber);
+  console.info("[PB_CLAIM] authenticated request", { claimId, boardNumber });
+
   try {
-    const winner = await claimBingo(req.telegramUser.id, req.body.boardNumber);
-    return res.json({ success: true, winner });
+    if (!Number.isInteger(boardNumber) || boardNumber < 1 || boardNumber > 200) {
+      throw new Error("Invalid cartela number in BINGO claim.");
+    }
+    const winner = await claimBingo(req.telegramUser.id, boardNumber);
+    console.info("[PB_CLAIM] validation accepted", {
+      claimId, boardNumber: winner.boardNumber
+    });
+    return res.json({ success: true, claimId, winner });
   } catch (error) {
-    return res.status(400).json({ success: false, error: error.message });
+    console.warn("[PB_CLAIM] validation rejected", {
+      claimId, boardNumber, reason: error.message
+    });
+    return res.status(400).json({
+      success: false,
+      claimId,
+      error: error.message || "BINGO claim could not be validated."
+    });
   }
 });
 
