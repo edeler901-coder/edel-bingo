@@ -340,7 +340,7 @@ async function leaveMatch(telegramId) {
       rejection = "The countdown has ended. Your place is locked until the match finishes.";
       return;
     }
-    if (match.status === "playing") {
+    if (match.status === "playing" || match.status === "claiming") {
       rejection = "Your place stays in the active match until it finishes.";
       return;
     }

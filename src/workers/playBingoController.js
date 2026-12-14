@@ -109,7 +109,7 @@ async function advanceMatch() {
       if (pool.length === 0) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + RESULT_DISPLAY_MS;
+        match.resetAt = transactionNow + NO_WINNER_DISPLAY_MS;
         match.nextCallAt = null;
         return match;
       }
@@ -125,7 +125,7 @@ async function advanceMatch() {
       if (match.calledNumbers.length >= TOTAL_NUMBERS) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + RESULT_DISPLAY_MS;
+        match.resetAt = transactionNow + NO_WINNER_DISPLAY_MS;
         match.nextCallAt = null;
       }
       return match;

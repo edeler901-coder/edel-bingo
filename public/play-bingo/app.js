@@ -225,11 +225,12 @@
     });
   }
 
-  function renderPlayerCards(boards, calledNumbers, canMark) {
+  function renderPlayerCards(boards, calledNumbers, canMark, canClaim) {
     const container = $("playerCardsContainer");
     const cardsKey = JSON.stringify({
       matchId: state?.match?.matchId || null,
       canMark,
+      canClaim,
       boards: (boards || []).map(board => [board.boardNumber, board.rows])
     });
     const hasMultipleCartelas = (boards || []).length > 1;
@@ -297,7 +298,7 @@
         cartelaBingoButton.type = "button";
         cartelaBingoButton.className = "cartela-bingo-button";
         cartelaBingoButton.textContent = "BINGO · " + board.boardNumber;
-        cartelaBingoButton.disabled = !canMark;
+        cartelaBingoButton.disabled = !canClaim;
         cartelaBingoButton.addEventListener("click", () => claimBingo(board.boardNumber));
         area.appendChild(cartelaBingoButton);
       }
@@ -333,7 +334,7 @@
     if (info[2]) info[2].textContent = state.match.status === "countdown"
       ? countdownText(state.match.countdownEndsAt)
       : state.match.status === "playing" ? "Playing"
-      : state.match.status === "completed" ? "Finished" : "Waiting";
+      : (state.match.status === "completed" || state.match.status === "claiming") ? "Finished" : "Waiting";
     if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);
 
     const current = Number(state.match.currentCall || 0);
@@ -343,7 +344,12 @@
     restoreMarksForCurrentMatch();
     renderCalledNumbers(state.match.calledNumbers || []);
     renderRecentCalls(state.match.calledNumbers || []);
-    renderPlayerCards(state.playerBoards || [], state.match.calledNumbers || [], state.match.status !== "completed");
+    renderPlayerCards(
+      state.playerBoards || [],
+      state.match.calledNumbers || [],
+      state.match.status === "playing",
+      state.match.status === "playing" || state.match.status === "claiming"
+    );
 
     const bingoButton = $("bingoBtn");
     bingoButton.hidden = true;
