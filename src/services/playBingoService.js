@@ -289,10 +289,16 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
   let winningRecord = null;
   const ref = db.ref(MATCH_PATH);
 
-  const result = await ref.transaction(match => {
+  // Read the authoritative match first. A transaction can initially receive
+  // an empty local-cache value even while the server has an active match.
+  const initialSnapshot = await ref.once("value");
+  const initialMatch = initialSnapshot.val();
+
+  const result = await ref.transaction(currentMatch => {
     rejection = null;
     winningRecord = null;
     const now = Date.now();
+    const match = currentMatch || initialMatch;
     const existingWinners = Array.isArray(match?.winners)
       ? match.winners
       : match?.winner ? [match.winner] : [];
