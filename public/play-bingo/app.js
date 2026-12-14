@@ -301,7 +301,9 @@
       canMark,
       boards: (boards || []).map(board => [board.boardNumber, board.rows])
     });
-    container.classList.toggle("has-multiple-cartelas", (boards || []).length > 1);
+    const hasMultipleCartelas = (boards || []).length > 1;
+    container.classList.toggle("has-multiple-cartelas", hasMultipleCartelas);
+    $("liveGameScreen").classList.toggle("has-multiple-cartelas", hasMultipleCartelas);
     if (cardsKey === renderedPlayerCardsKey) return;
     renderedPlayerCardsKey = cardsKey;
     container.replaceChildren();
@@ -358,6 +360,16 @@
       number.textContent = String(board.boardNumber);
       caption.appendChild(number);
       area.appendChild(caption);
+
+      if ((boards || []).length > 1) {
+        const cartelaBingoButton = document.createElement("button");
+        cartelaBingoButton.type = "button";
+        cartelaBingoButton.className = "cartela-bingo-button";
+        cartelaBingoButton.textContent = "BINGO · " + board.boardNumber;
+        cartelaBingoButton.disabled = !canMark;
+        cartelaBingoButton.addEventListener("click", () => claimBingo(board.boardNumber));
+        area.appendChild(cartelaBingoButton);
+      }
       container.appendChild(area);
     });
   }
@@ -512,10 +524,13 @@
     }
   }
 
-  async function claimBingo() {
-    $("bingoBtn").disabled = true;
+  async function claimBingo(boardNumber = null) {
+    if (!boardNumber) $("bingoBtn").disabled = true;
     try {
-      const result = await request("/claim", { method: "POST", body: "{}" });
+      const result = await request("/claim", {
+        method: "POST",
+        body: JSON.stringify(boardNumber ? { boardNumber: Number(boardNumber) } : {})
+      });
       showMessage(result.winner.displayName + " won with cartela " + result.winner.boardNumber + ".");
       await loadState();
     } catch (error) {
