@@ -374,6 +374,13 @@
     });
   }
 
+  function canAddBoards() {
+    if (!state?.match) return false;
+    if (state.match.status === "waiting") return true;
+    return state.match.status === "countdown" &&
+      Number(state.match.countdownEndsAt || 0) > Date.now();
+  }
+
   function renderRoom() {
     if (!state?.match) return setPickerVisible();
     setRoomVisible();
@@ -414,8 +421,12 @@
       showMessage(winnerText + (winners.length === 1 ? " won." : " are winners."));
     }
     $("refreshGameBtn").disabled = false;
-    $("addBoardButton").disabled =
-      state.match.status !== "waiting" && state.match.status !== "countdown";
+    $("addBoardButton").hidden = !canAddBoards();
+    $("addBoardButton").disabled = !canAddBoards();
+    if (!canAddBoards() && !additionalPicker.hidden) {
+      additionalPicker.hidden = true;
+      gameRoomMain.hidden = false;
+    }
     updateCountdownDisplay();
   }
 
@@ -426,9 +437,18 @@
   }
 
   function updateCountdownDisplay() {
-    if (!state?.match || state.match.status !== "countdown") return;
-    const info = document.querySelectorAll(".game-info-bar > div strong");
-    if (info[2]) info[2].textContent = countdownText(state.match.countdownEndsAt);
+    if (!state?.match) return;
+    if (state.match.status === "countdown") {
+      const info = document.querySelectorAll(".game-info-bar > div strong");
+      if (info[2]) info[2].textContent = countdownText(state.match.countdownEndsAt);
+    }
+    const canAdd = canAddBoards();
+    $("addBoardButton").hidden = !canAdd;
+    $("addBoardButton").disabled = !canAdd;
+    if (!canAdd && !additionalPicker.hidden) {
+      additionalPicker.hidden = true;
+      gameRoomMain.hidden = false;
+    }
   }
 
   async function loadState() {
@@ -438,8 +458,7 @@
       state = await request("/state");
       updateWallet(state.wallet);
       if (state.joined && state.match) {
-        if (!additionalPicker.hidden &&
-            state.match.status !== "playing" && state.match.status !== "completed") {
+        if (!additionalPicker.hidden && canAddBoards()) {
           renderAdditionalChoices();
         } else {
           renderRoom();
@@ -491,7 +510,7 @@
 
   function openAdditionalPicker() {
     if (!state?.joined) return;
-    if (state.match?.status !== "waiting" && state.match?.status !== "countdown") {
+    if (!canAddBoards()) {
       showMessage("The game has started. Cartelas are locked until it finishes.");
       return;
     }
@@ -505,7 +524,7 @@
 
   async function confirmAdditionalBoard() {
     if (!selectedAdditionalBoard || confirmAdditionalButton.disabled) return;
-    if (state?.match?.status !== "waiting" && state?.match?.status !== "countdown") {
+    if (!canAddBoards()) {
       showMessage("The game has started. Cartelas are locked until it finishes.");
       await loadState();
       return;
