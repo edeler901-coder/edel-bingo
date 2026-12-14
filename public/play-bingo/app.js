@@ -19,7 +19,6 @@
   let state = null;
   let selectedBoardNumber = null;
   let selectedAdditionalBoard = null;
-  let localBoardCatalog = null;
   let loading = false;
   let pollCount = 0;
   const markedByBoard = new Map();
@@ -149,22 +148,6 @@
       button.addEventListener("click", () => onSelect(number));
       container.appendChild(button);
     }
-  }
-
-  function loadPreview(number, target, additional = false) {
-    const rows = getLocalBoardCatalog()[Number(number)];
-    if (!rows) {
-      target.textContent = "Cartela unavailable.";
-      return;
-    }
-    target.replaceChildren();
-    rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
-      const cell = document.createElement("span");
-      cell.className = "board-preview-cell" + (rowIndex === 2 && colIndex === 2 ? " free" : "");
-      cell.textContent = value === 0 ? "★" : String(value);
-      target.appendChild(cell);
-    }));
-    if (additional) target.setAttribute("aria-label", "Cartela " + number + " preview");
   }
 
   function renderMainPicker() {
