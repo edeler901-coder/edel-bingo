@@ -101,7 +101,7 @@ router.post("/add-board", async (req, res) => {
 
 router.post("/claim", async (req, res) => {
   try {
-    const winner = await claimBingo(req.telegramUser.id);
+    const winner = await claimBingo(req.telegramUser.id, req.body.boardNumber);
     return res.json({ success: true, winner });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
