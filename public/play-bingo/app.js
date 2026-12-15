@@ -384,11 +384,11 @@
     return String(10000 + hash);
   }
 
-  function renderWinnerPopup(winners) {
+  function renderWinnerPopup(winners, matchData = state?.match) {
     const popup = $("winnerPopup");
     const message = $("winnerPopupMessage");
     if (!popup || !message) return;
-    const matchId = state?.match?.matchId || null;
+    const matchId = matchData?.matchId || null;
     if (!matchId || !winners.length || winnerPopupDismissedMatchId === matchId) {
       popup.hidden = true;
       return;
@@ -399,7 +399,7 @@
     );
     const winner = currentWinner || winners[0];
     const rows = Array.isArray(winner.card) ? winner.card : [];
-    const called = new Set((state?.match?.calledNumbers || []).map(Number));
+    const called = new Set((matchData?.calledNumbers || []).map(Number));
     const winningCells = new Set();
     const markedAt = (row, col) => {
       const number = Number(rows[row]?.[col] ?? 0);
@@ -569,6 +569,12 @@
           updateWallet(state.wallet);
           setPickerVisible();
           renderMainPicker();
+          if (state.pendingWinnerResult) {
+            const result = state.pendingWinnerResult;
+            renderWinnerPopup(result.winners || [], result);
+          } else {
+            renderWinnerPopup([]);
+          }
           startAvailabilityStream();
         }
       }
@@ -782,10 +788,28 @@
     claimBingo(button.dataset.boardNumber);
   });
   $("leaveGameBtn").addEventListener("click", leaveGame);
-  $("winnerPopupClose")?.addEventListener("click", () => {
-    winnerPopupDismissedMatchId = state?.match?.matchId || null;
-    $("winnerPopup").hidden = true;
-  });
+  async function continueAfterWinner() {
+    const button = $("winnerPopupClose");
+    if (button) button.disabled = true;
+    try {
+      await request("/continue", { method: "POST", body: "{}" });
+      winnerPopupDismissedMatchId = state?.pendingWinnerResult?.matchId || state?.match?.matchId || null;
+      $("winnerPopup").hidden = true;
+      clearJoinedSession();
+      state = null;
+      markedByBoard.clear();
+      markedMatchId = null;
+      renderedPlayerCardsKey = null;
+      selectedBoardNumber = null;
+      await loadState();
+    } catch (error) {
+      showMessage(error.message);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  $("winnerPopupClose")?.addEventListener("click", continueAfterWinner);
   $("addBoardButton").addEventListener("click", openAdditionalPicker);
   confirmAdditionalButton.addEventListener("click", confirmAdditionalBoard);
   $("cancelAdditionalBoardButton").addEventListener("click", () => {
