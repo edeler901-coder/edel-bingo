@@ -17,6 +17,20 @@
   const confirmAdditionalButton = $("confirmAdditionalBoardButton");
 
   let state = null;
+  const joinedSessionKey = "playBingoJoinedSession:" + telegramUserId;
+  function readJoinedSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(joinedSessionKey) || "null");
+      return saved && saved.joined && saved.match?.matchId && saved.match.status !== "completed" ? saved : null;
+    } catch { return null; }
+  }
+  function saveJoinedSession(value) {
+    if (!value?.joined || !value.match?.matchId) return;
+    try { localStorage.setItem(joinedSessionKey, JSON.stringify(value)); } catch {}
+  }
+  function clearJoinedSession() {
+    try { localStorage.removeItem(joinedSessionKey); } catch {}
+  }
   let selectedBoardNumber = null;
   let selectedAdditionalBoard = null;
   let loading = false;
@@ -531,9 +545,11 @@
     if (loading) return;
     loading = true;
     try {
-      state = await request("/state");
-      updateWallet(state.wallet);
-      if (state.joined && state.match) {
+      const serverState = await request("/state");
+      if (serverState.joined && serverState.match) {
+        state = serverState;
+        saveJoinedSession(state);
+        updateWallet(state.wallet);
         stopAvailabilityStream();
         if (!additionalPicker.hidden && canAddBoards()) {
           renderAdditionalChoices();
@@ -541,13 +557,36 @@
           renderRoom();
         }
       } else {
-        setPickerVisible();
-        renderMainPicker();
-        startAvailabilityStream();
+        const savedSession = readJoinedSession();
+        if (savedSession) {
+          state = savedSession;
+          stopAvailabilityStream();
+          renderRoom();
+          showMessage("Reconnecting to your game room… Your cartela is being protected.");
+        } else {
+          state = serverState;
+          updateWallet(state.wallet);
+          setPickerVisible();
+          renderMainPicker();
+          startAvailabilityStream();
+        }
       }
     } catch (error) {
       showMessage(error.message);
-      if (!state?.joined) setPickerVisible();
+      if (state?.joined) {
+        renderRoom();
+        showMessage("Connection interrupted. Your game room will remain open while we reconnect.");
+      } else {
+        const savedSession = readJoinedSession();
+        if (savedSession) {
+          state = savedSession;
+          stopAvailabilityStream();
+          renderRoom();
+          showMessage("Connection interrupted. Reconnecting to your game room…");
+        } else {
+          setPickerVisible();
+        }
+      }
     } finally {
       loading = false;
     }
@@ -561,6 +600,7 @@
         method: "POST",
         body: JSON.stringify({ boardNumbers: [selectedBoardNumber] })
       });
+      saveJoinedSession(state);
       stopAvailabilityStream();
       updateWallet(state.wallet);
       renderRoom();
@@ -621,6 +661,7 @@
         method: "POST",
         body: JSON.stringify({ boardNumber: selectedAdditionalBoard })
       });
+      saveJoinedSession(state);
       updateWallet(state.wallet);
       renderRoom();
     } catch (error) {
@@ -708,6 +749,7 @@
   async function leaveGame() {
     try {
       await request("/leave", { method: "POST", body: "{}" });
+      clearJoinedSession();
       state = null;
       markedByBoard.clear();
       if (markedMatchId) {
