@@ -71,7 +71,8 @@ async function advanceMatch() {
 
   const resetDue =
     liveMatch.status === "completed" &&
-    Number(liveMatch.resetAt || 0) <= now;
+    Number(liveMatch.resetAt || 0) > 0 &&
+    Number(liveMatch.resetAt) <= now;
 
   if (noWinnerSettlementDue) {
     await settleUnclaimedPrizePool(liveMatch);
@@ -95,7 +96,7 @@ async function advanceMatch() {
       match.prizePoolPaid = Number(match.prizePool || 0);
       match.status = "completed";
       match.completedAt = Date.now();
-      match.resetAt = Date.now() + 15000;
+      match.resetAt = null;
       match.nextCallAt = null;
       return match;
     });
@@ -173,7 +174,7 @@ async function advanceMatch() {
 
     if (match.status === "completed") {
       const resetAt = Number(match.resetAt || 0);
-      if (resetAt <= transactionNow) return null;
+      if (resetAt > 0 && resetAt <= transactionNow) return null;
     }
   });
 
