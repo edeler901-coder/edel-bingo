@@ -33,7 +33,7 @@
     try { localStorage.removeItem(joinedSessionKey); } catch {}
   }
   let selectedBoardNumber = null;
-  let selectedAdditionalBoard = null;
+  let selectedAdditionalBoards = new Set();
   let loading = false;
   let pollCount = 0;
   const markedByBoard = new Map();
@@ -216,8 +216,9 @@
       const available = availability(number);
       button.disabled = !available;
       if (!available) button.classList.add("already-added");
-      if (selected === number) button.classList.add("selected");
-      button.setAttribute("aria-pressed", selected === number ? "true" : "false");
+      const isSelected = selected instanceof Set ? selected.has(number) : selected === number;
+      if (isSelected) button.classList.add("selected");
+      button.setAttribute("aria-pressed", isSelected ? "true" : "false");
       button.addEventListener("click", () => onSelect(number));
       container.appendChild(button);
     }
@@ -615,14 +616,15 @@
       additionalChoices,
       101,
       200,
-      selectedAdditionalBoard,
+      selectedAdditionalBoards,
       number => getAvailability(number) &&
         (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
         10 * ((state.playerBoards || []).length + 1),
       "additional-board-choice",
       number => {
-        selectedAdditionalBoard = number;
-        confirmAdditionalButton.disabled = false;
+        if (selectedAdditionalBoards.has(number)) selectedAdditionalBoards.delete(number);
+        else selectedAdditionalBoards.add(number);
+        confirmAdditionalButton.disabled = selectedAdditionalBoards.size === 0;
         renderAdditionalChoices();
         loadPreview(number, additionalPreview, true);
       }
@@ -642,14 +644,15 @@
     }
     gameRoomMain.hidden = true;
     additionalPicker.hidden = false;
-    selectedAdditionalBoard = null;
+    selectedAdditionalBoards = new Set();
     confirmAdditionalButton.disabled = true;
     additionalPreview.textContent = "Select a board to preview it";
     renderAdditionalChoices();
   }
 
   async function confirmAdditionalBoard() {
-    if (!selectedAdditionalBoard || confirmAdditionalButton.disabled) return;
+    const boardNumbers = [...selectedAdditionalBoards].sort((a, b) => a - b);
+    if (!boardNumbers.length || confirmAdditionalButton.disabled) return;
     if (!canAddBoards()) {
       showMessage("The game has started. Cartelas are locked until it finishes.");
       await loadState();
@@ -659,7 +662,7 @@
     try {
       state = await request("/add-board", {
         method: "POST",
-        body: JSON.stringify({ boardNumber: selectedAdditionalBoard })
+        body: JSON.stringify({ boardNumbers })
       });
       saveJoinedSession(state);
       updateWallet(state.wallet);
