@@ -87,8 +87,12 @@
       <div id="winnerPopup" class="winner-popup" hidden>
         <div class="winner-popup-card" role="dialog" aria-modal="true" aria-labelledby="winnerPopupTitle">
           <div class="winner-popup-trophy" aria-hidden="true">🏆</div>
-          <h2 id="winnerPopupTitle">BINGO WINNER!</h2>
-          <p id="winnerPopupMessage"></p>
+          <p class="winner-popup-eyebrow" id="winnerPopupTitle">MATCH WINNER</p>
+          <h2 id="winnerPopupMessage"></h2>
+          <div id="winnerPopupBoardLabel" class="winner-popup-board-label"></div>
+          <div id="winnerPopupLetters" class="winner-popup-letters"></div>
+          <div id="winnerPopupGrid" class="winner-popup-grid"></div>
+          <p class="winner-popup-marked-note">Gold numbers show the winning pattern. Green numbers were called.</p>
           <button id="winnerPopupClose" type="button">CONTINUE</button>
         </div>
       </div>
