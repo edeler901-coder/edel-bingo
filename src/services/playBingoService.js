@@ -388,9 +388,40 @@ async function leaveMatch(telegramId) {
   return result.snapshot.val();
 }
 
+async function continueAfterWinner(telegramId) {
+  const playerId = String(telegramId);
+  const root = db.ref();
+  const matchSnapshot = await db.ref(MATCH_PATH).once("value");
+  const match = matchSnapshot.val();
+  const pendingRef = db.ref("playBingoEngine/playerResults/" + playerId);
+
+  if (match?.status === "completed") {
+    const winners = Array.isArray(match.winners) ? match.winners : match.winner ? [match.winner] : [];
+    if (winners.length && match.players?.[playerId]) {
+      const result = {
+        matchId: match.matchId,
+        winners,
+        calledNumbers: match.calledNumbers || [],
+        completedAt: match.completedAt || Date.now(),
+        prizePool: Number(match.prizePool || 0)
+      };
+      const updates = { "playBingoEngine/currentMatch": null };
+      for (const id of Object.keys(match.players || {})) {
+        updates["playBingoEngine/playerResults/" + id] = result;
+      }
+      await root.update(updates);
+    }
+  }
+
+  await pendingRef.remove();
+  return true;
+}
+
 async function getMatchState(telegramId) {
   const snapshot = await db.ref(MATCH_PATH).once("value");
+  const pendingResultSnapshot = await db.ref("playBingoEngine/playerResults/" + String(telegramId)).once("value");
   const match = snapshot.val();
+  const pendingWinnerResult = pendingResultSnapshot.val();
   const playerId = String(telegramId);
   const player = match?.players?.[playerId] || null;
   const used = usedBoardNumbers(match);
@@ -405,6 +436,7 @@ async function getMatchState(telegramId) {
 
   return {
     joined: Boolean(player),
+    pendingWinnerResult,
     wallet: null,
     availableBoards,
     playerBoards,
@@ -440,6 +472,7 @@ module.exports = {
   getBoard,
   getBoardAvailability,
   getMatchState,
+  continueAfterWinner,
   joinMatch,
   addBoard,
   addBoards,
