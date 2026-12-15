@@ -180,21 +180,18 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
   return result.snapshot.val();
 }
 
-async function addBoard(telegramId, boardNumber) {
+async function addBoards(telegramId, requestedBoardNumbers) {
   const playerId = String(telegramId);
-  const number = Number(boardNumber);
+  const boardNumbers = [...new Set((Array.isArray(requestedBoardNumbers) ? requestedBoardNumbers : [requestedBoardNumbers]).map(Number))];
 
-  if (!playerId || !Number.isInteger(number) || number < 1 || number > TOTAL_BOARDS) {
-    throw new Error("Select a valid cartela.");
+  if (!playerId || !boardNumbers.length || boardNumbers.length > 10 ||
+      boardNumbers.some(number => !Number.isInteger(number) || number < 101 || number > TOTAL_BOARDS)) {
+    throw new Error("Select between 1 and 10 valid additional cartelas (101–200).");
   }
 
   const ref = db.ref(MATCH_PATH);
-
-  // Read the authoritative match first so a missing local transaction value
-  // cannot be mistaken for a player who is not in the match.
   const initialSnapshot = await ref.once("value");
   const initialMatch = initialSnapshot.val();
-
   if (!initialMatch?.players?.[playerId]) {
     throw new Error("You are not in the current match. Please rejoin and try again.");
   }
@@ -203,16 +200,12 @@ async function addBoard(telegramId, boardNumber) {
   const result = await ref.transaction(currentMatch => {
     rejection = null;
     const now = Date.now();
-
-    // Firebase may invoke the updater with an empty local value. Use the
-    // server snapshot already verified above; transaction conflict checks
-    // will rerun this updater with the latest value if the match changed.
     const match = currentMatch || initialMatch;
-    if (!match?.players?.[playerId]) {
+    const player = match?.players?.[playerId];
+    if (!player) {
       rejection = "You are not in the current match.";
       return;
     }
-
     if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
       rejection = "The countdown has ended. Cartelas are locked while the game starts.";
       return;
@@ -222,33 +215,38 @@ async function addBoard(telegramId, boardNumber) {
       return;
     }
 
-    const player = match.players[playerId];
-    player.boardNumbers = Array.isArray(player.boardNumbers) ? player.boardNumbers : [];
-
-    if (player.boardNumbers.length >= 10) {
+    player.boardNumbers = Array.isArray(player.boardNumbers) ? player.boardNumbers.map(Number) : [];
+    const newBoards = boardNumbers.filter(number => !player.boardNumbers.includes(number));
+    if (!newBoards.length) {
+      rejection = "You have already selected these cartelas.";
+      return;
+    }
+    if (player.boardNumbers.length + newBoards.length > 10) {
       rejection = "You can select a maximum of 10 cartelas.";
       return;
     }
 
-    if (player.boardNumbers.includes(number)) {
-      rejection = "You have already selected this cartela.";
-      return;
+    const used = usedBoardNumbers(match, playerId);
+    for (const number of newBoards) {
+      if (used.has(number)) {
+        rejection = "Cartela " + number + " is already selected by another player. No cartelas were added.";
+        return;
+      }
     }
 
-    if (usedBoardNumbers(match, playerId).has(number)) {
-      rejection = "Cartela " + number + " is already selected by another player.";
-      return;
-    }
-
-    player.boardNumbers.push(number);
+    player.boardNumbers.push(...newBoards);
     player.connected = true;
     return match;
   });
 
   if (!result.committed || rejection) {
-    throw new Error(rejection || "Could not add the cartela to this match.");
+    throw new Error(rejection || "Could not add the selected cartelas.");
   }
   return result.snapshot.val();
+}
+
+async function addBoard(telegramId, boardNumber) {
+  return addBoards(telegramId, [boardNumber]);
 }
 
 function hasWinningPattern(boardNumber, calledNumbers) {
@@ -444,6 +442,7 @@ module.exports = {
   getMatchState,
   joinMatch,
   addBoard,
+  addBoards,
   claimBingo,
   leaveMatch,
   hasFourCorners,
