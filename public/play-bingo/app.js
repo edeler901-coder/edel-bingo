@@ -560,7 +560,7 @@
           renderRoom();
         }
       } else {
-        const savedSession = readJoinedSession();
+        const savedSession = serverState.pendingWinnerResult ? null : readJoinedSession();
         if (savedSession) {
           state = savedSession;
           stopAvailabilityStream();
