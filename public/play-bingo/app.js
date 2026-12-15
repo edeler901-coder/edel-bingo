@@ -316,17 +316,62 @@
       popup.hidden = true;
       return;
     }
-    const currentPlayerWon = winners.some(winner =>
+
+    const currentWinner = winners.find(winner =>
       String(winner.telegramId) === telegramUserId
     );
-    const winnerDetails = winners.map(winner =>
-      winner.displayName + " · Cartela " + winner.boardNumber
-    ).join(" and ");
-    $("winnerPopupTitle").textContent = currentPlayerWon ? "YOU WON!" : "BINGO WINNER!";
-    message.textContent = currentPlayerWon
-      ? "Congratulations! Your BINGO was confirmed with cartela " +
-        winners.find(winner => String(winner.telegramId) === telegramUserId).boardNumber + "!"
-      : winnerDetails + (winners.length === 1 ? " won the game!" : " are the winners!");
+    const winner = currentWinner || winners[0];
+    const rows = Array.isArray(winner.card) ? winner.card : [];
+    const called = new Set((state?.match?.calledNumbers || []).map(Number));
+    const winningCells = new Set();
+    const markedAt = (row, col) => {
+      const number = Number(rows[row]?.[col] ?? 0);
+      return number === 0 || called.has(number);
+    };
+
+    for (let row = 0; row < 5; row++) {
+      if (Array.from({length: 5}, (_, col) => markedAt(row, col)).every(Boolean)) {
+        for (let col = 0; col < 5; col++) winningCells.add(row * 5 + col);
+      }
+    }
+    for (let col = 0; col < 5; col++) {
+      if (Array.from({length: 5}, (_, row) => markedAt(row, col)).every(Boolean)) {
+        for (let row = 0; row < 5; row++) winningCells.add(row * 5 + col);
+      }
+    }
+    if (Array.from({length: 5}, (_, i) => markedAt(i, i)).every(Boolean)) {
+      for (let i = 0; i < 5; i++) winningCells.add(i * 5 + i);
+    }
+    if (Array.from({length: 5}, (_, i) => markedAt(i, 4 - i)).every(Boolean)) {
+      for (let i = 0; i < 5; i++) winningCells.add(i * 5 + 4 - i);
+    }
+    if ([0, 4, 20, 24].every(index => markedAt(Math.floor(index / 5), index % 5))) {
+      [0, 4, 20, 24].forEach(index => winningCells.add(index));
+    }
+
+    $("winnerPopupTitle").textContent = currentWinner ? "YOU WON!" : "MATCH WINNER";
+    message.textContent = winners.map(item =>
+      item.displayName + " · Cartela " + item.boardNumber
+    ).join("  •  ");
+    $("winnerPopupBoardLabel").textContent = "WINNING BOARD #" + winner.boardNumber;
+    const grid = $("winnerPopupGrid");
+    grid.replaceChildren();
+    ["B", "I", "N", "G", "O"].forEach(letter => {
+      const heading = document.createElement("span");
+      heading.className = "winner-popup-letter";
+      heading.textContent = letter;
+      $("winnerPopupLetters").appendChild(heading);
+    });
+    rows.forEach((row, rowIndex) => row.forEach((value, colIndex) => {
+      const index = rowIndex * 5 + colIndex;
+      const cell = document.createElement("div");
+      const number = Number(value);
+      cell.className = "winner-popup-cell";
+      if (number === 0 || called.has(number)) cell.classList.add("is-marked");
+      if (winningCells.has(index)) cell.classList.add("is-winning-line");
+      cell.textContent = number === 0 ? "FREE" : String(number);
+      grid.appendChild(cell);
+    }));
     popup.hidden = false;
   }
 
