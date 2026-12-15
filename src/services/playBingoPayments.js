@@ -178,22 +178,37 @@ async function settleMatchWinners(matchSnapshot) {
   for (let index = 0; index < winners.length; index++) {
     const playerId = String(winners[index].telegramId);
     const amount = Number((baseShare + (index === 0 ? remainder : 0)).toFixed(2));
-    let paidAmount = 0;
-    const result = await db.ref("players/" + playerId).transaction(account => {
+    const walletRef = db.ref("players/" + playerId);
+    const walletSnapshot = await walletRef.once("value");
+    const initialAccount = walletSnapshot.val();
+    if (!initialAccount) {
+      throw new Error("Winner wallet not found for player " + playerId + "; payout was not applied.");
+    }
+    let usedInitialFallback = false;
+    const result = await walletRef.transaction(account => {
+      // RTDB can initially provide a null local value despite the authoritative
+      // read above. Use that wallet snapshot once; later retries use current data.
+      if (!account && !usedInitialFallback) {
+        usedInitialFallback = true;
+        account = initialAccount;
+      }
       if (!account) return;
       account.playBingoPayouts = account.playBingoPayouts || {};
       const previous = account.playBingoPayouts[matchId];
-      if (previous?.status === "paid") {
-        paidAmount = Number(previous.amount || 0);
-        return account;
-      }
+      if (previous?.status === "paid") return account;
       account.balance = Number((Number(account.balance || 0) + amount).toFixed(2));
       account.playBingoPayouts[matchId] = { status: "paid", matchId, amount, paidAt: Date.now() };
-      paidAmount = amount;
       return account;
     });
-    if (!result.committed || !paidAmount) throw new Error("Winner payout could not be confirmed for player " + playerId + ".");
-    payouts.push({ telegramId: playerId, amount: paidAmount });
+    // Confirm from RTDB itself rather than relying on a variable mutated inside
+    // the transaction callback, which may run more than once or not commit.
+    const verifiedSnapshot = await walletRef.once("value");
+    const verifiedAccount = verifiedSnapshot.val();
+    const payoutRecord = verifiedAccount?.playBingoPayouts?.[matchId];
+    if (!payoutRecord || payoutRecord.status !== "paid" || Number(payoutRecord.amount || 0) <= 0) {
+      throw new Error("Winner payout could not be confirmed for player " + playerId + ".");
+    }
+    payouts.push({ telegramId: playerId, amount: Number(payoutRecord.amount) });
   }
   return payouts;
 }
