@@ -228,7 +228,9 @@
       }
     );
     confirmBoardButton.disabled = !selectedBoardNumber || busy || !canAffordFirst || !getAvailability(selectedBoardNumber);
-    if (busy && !state?.joined) {
+    if (!canAffordFirst && !state?.joined) {
+      showMessage("Insufficient balance. You need at least 10 Br before selecting a cartela.");
+    } else if (busy && !state?.joined) {
       showMessage("A match is already running. Please wait for the next match.");
     } else if (!state?.match) {
       showMessage("Free game. Select a cartela to enter the room.");
@@ -573,7 +575,9 @@
       101,
       200,
       selectedAdditionalBoard,
-      number => getAvailability(number),
+      number => getAvailability(number) &&
+        (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
+        10 * ((state.playerBoards || []).length + 1),
       "additional-board-choice",
       number => {
         selectedAdditionalBoard = number;
@@ -588,6 +592,11 @@
     if (!state?.joined) return;
     if (!canAddBoards()) {
       showMessage("The game has started. Cartelas are locked until it finishes.");
+      return;
+    }
+    const funds = Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0);
+    if (funds < 10 * ((state.playerBoards || []).length + 1)) {
+      showMessage("Insufficient balance for another 10 Br cartela.");
       return;
     }
     gameRoomMain.hidden = true;
