@@ -552,3 +552,14 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .winner-popup-cell.is-marked{background:#176b4b;color:#fff}
 .winner-popup-cell.is-winning-line{background:#f2c34b;color:#21152f;box-shadow:0 0 0 1px #fff5}
 .winner-popup-marked-note{margin:10px 0 16px;color:#d8d0e2;font-size:10px;font-weight:600;line-height:1.4}
+
+
+/* Taken cartelas are red for every player; all available choices keep their existing appearance. */
+.play-bingo-picker .board-choice.already-added,
+.additional-board-choice.already-added{
+  background:#c93649!important;
+  border-color:#ff7180!important;
+  color:#fff!important;
+  opacity:1!important;
+  cursor:not-allowed;
+}
