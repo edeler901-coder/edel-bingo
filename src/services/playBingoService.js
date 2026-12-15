@@ -390,30 +390,55 @@ async function leaveMatch(telegramId) {
 
 async function continueAfterWinner(telegramId) {
   const playerId = String(telegramId);
-  const root = db.ref();
+  const rootRef = db.ref();
   const matchSnapshot = await db.ref(MATCH_PATH).once("value");
   const match = matchSnapshot.val();
-  const pendingRef = db.ref("playBingoEngine/playerResults/" + playerId);
+  const winners = Array.isArray(match?.winners) ? match.winners : match?.winner ? [match.winner] : [];
 
-  if (match?.status === "completed") {
-    const winners = Array.isArray(match.winners) ? match.winners : match.winner ? [match.winner] : [];
-    if (winners.length && match.players?.[playerId]) {
-      const result = {
+  if (match && ["claiming", "completed"].includes(match.status) &&
+      winners.length && match.players?.[playerId]) {
+    const settlementRef = db.ref("playBingoEngine/settlements/" + match.matchId);
+    const settlementResult = await settlementRef.transaction(existing => existing || ({
+      matchId: match.matchId,
+      status: "pending",
+      match: {
         matchId: match.matchId,
         winners,
-        calledNumbers: match.calledNumbers || [],
-        completedAt: match.completedAt || Date.now(),
-        prizePool: Number(match.prizePool || 0)
-      };
-      const updates = { "playBingoEngine/currentMatch": null };
-      for (const id of Object.keys(match.players || {})) {
-        updates["playBingoEngine/playerResults/" + id] = result;
-      }
-      await root.update(updates);
+        winner: match.winner || winners[0],
+        prizePool: Number(match.prizePool || 0),
+        houseRevenue: Number(match.houseRevenue || 0),
+        completedAt: match.completedAt || Date.now()
+      },
+      createdAt: Date.now()
+    }));
+    if (!settlementResult.committed) {
+      throw new Error("Winner payout could not be safely queued. Please try Continue again.");
     }
+
+    const archivedResult = {
+      matchId: match.matchId,
+      winners,
+      calledNumbers: match.calledNumbers || [],
+      completedAt: match.completedAt || Date.now(),
+      prizePool: Number(match.prizePool || 0)
+    };
+
+    await rootRef.transaction(root => {
+      if (!root) return root;
+      const engine = root.playBingoEngine || {};
+      const current = engine.currentMatch;
+      if (!current || current.matchId !== match.matchId) return root;
+      engine.playerResults = engine.playerResults || {};
+      for (const id of Object.keys(current.players || {})) {
+        engine.playerResults[id] = archivedResult;
+      }
+      engine.currentMatch = null;
+      root.playBingoEngine = engine;
+      return root;
+    });
   }
 
-  await pendingRef.remove();
+  await db.ref("playBingoEngine/playerResults/" + playerId).remove();
   return true;
 }
 
