@@ -55,8 +55,29 @@ async function collectMatchFees(matchSnapshot) {
     const total = ENTRY_FEE * boardCount;
     let payment = null;
     let rejection = null;
-    const result = await db.ref("players/" + playerId).transaction(account => {
+    const walletRef = db.ref("players/" + playerId);
+    const walletSnapshot = await walletRef.once("value");
+    const initialAccount = walletSnapshot.val();
+    let usedInitialFallback = false;
+
+    if (!initialAccount) {
+      rejection = "Player wallet not found.";
+      console.warn("[Play Bingo fees] wallet lookup failed:", playerId, {
+        walletPath: "players/" + playerId,
+        snapshotExists: walletSnapshot.exists()
+      });
+      continue;
+    }
+
+    const result = await walletRef.transaction(account => {
       rejection = null;
+      // The transaction's first local callback can be null even when the
+      // authoritative RTDB read above found the wallet. Use that snapshot
+      // once; subsequent callbacks must use the transaction's current value.
+      if (!account && !usedInitialFallback) {
+        usedInitialFallback = true;
+        account = initialAccount;
+      }
       if (!account) {
         rejection = "Player wallet not found.";
         return;
