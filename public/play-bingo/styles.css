@@ -538,3 +538,17 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   color:#21152f;font-size:15px;font-weight:900;
 }
 @keyframes winner-popup-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+
+/* Tournament-style winner announcement, isolated to Play Bingo. */
+.winner-popup-card{width:min(100%,360px);max-height:min(92dvh,760px);overflow-y:auto;padding:22px 18px 18px}
+.winner-popup-eyebrow{margin:0 0 5px;color:#f2c34b;font-size:13px;font-weight:900;letter-spacing:1.5px}
+.winner-popup-card h2{margin:0 0 10px;color:#fff;font-size:21px;font-weight:900;overflow-wrap:anywhere}
+.winner-popup-board-label{margin:0 0 10px;color:#f2c34b;font-size:12px;font-weight:900;letter-spacing:.7px}
+.winner-popup-letters,.winner-popup-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.winner-popup-letters{margin-bottom:4px}
+.winner-popup-letter{display:grid;place-items:center;color:#f2c34b;font-weight:900;font-size:14px}
+.winner-popup-cell{display:grid;place-items:center;aspect-ratio:1;min-width:0;border-radius:7px;background:#ffffff12;color:#fff;font-size:clamp(11px,3.2vw,15px);font-weight:800}
+.winner-popup-cell.is-marked{background:#176b4b;color:#fff}
+.winner-popup-cell.is-winning-line{background:#f2c34b;color:#21152f;box-shadow:0 0 0 1px #fff5}
+.winner-popup-marked-note{margin:10px 0 16px;color:#d8d0e2;font-size:10px;font-weight:600;line-height:1.4}
