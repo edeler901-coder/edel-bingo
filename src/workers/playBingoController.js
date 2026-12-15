@@ -8,6 +8,28 @@ const NO_WINNER_DISPLAY_MS = 0;
 let stopping = false;
 let lastReadDiagnosticAt = 0;
 
+async function settleQueuedMatches() {
+  const snapshot = await db.ref("playBingoEngine/settlements").once("value");
+  const settlements = snapshot.val() || {};
+  for (const [matchId, record] of Object.entries(settlements)) {
+    if (!record || record.status === "settled" || !record.match) continue;
+    try {
+      const payouts = await settleMatchWinners(record.match);
+      const ref = db.ref("playBingoEngine/settlements/" + matchId);
+      await ref.transaction(current => {
+        if (!current || current.status === "settled") return current;
+        current.status = "settled";
+        current.payouts = payouts;
+        current.settledAt = Date.now();
+        return current;
+      });
+      console.log("Play Bingo queued settlement completed:", matchId, payouts);
+    } catch (error) {
+      console.error("Play Bingo queued settlement failed:", matchId, error);
+    }
+  }
+}
+
 function nextPollDelay(match, now = Date.now()) {
   if (!match) return 5000;
   if (match.status === "waiting") return 2000;
@@ -30,6 +52,7 @@ function nextPollDelay(match, now = Date.now()) {
 }
 
 async function advanceMatch() {
+  await settleQueuedMatches();
   const ref = db.ref(MATCH_PATH);
 
   // Read the live match first. An aborted RTDB transaction is not a reliable
