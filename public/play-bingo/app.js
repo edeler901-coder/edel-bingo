@@ -211,12 +211,14 @@
 
   function renderMainPicker() {
     const busy = ["playing", "claiming", "completed"].includes(state?.match?.status);
+    const availableFunds = Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0);
+    const canAffordFirst = availableFunds >= 10;
     renderChoices(
       boardChoices,
       1,
       100,
       selectedBoardNumber,
-      number => !busy && getAvailability(number),
+      number => !busy && canAffordFirst && getAvailability(number),
       "board-choice",
       number => {
         selectedBoardNumber = number;
@@ -225,7 +227,7 @@
         loadPreview(number, boardPreview);
       }
     );
-    confirmBoardButton.disabled = !selectedBoardNumber || busy || !getAvailability(selectedBoardNumber);
+    confirmBoardButton.disabled = !selectedBoardNumber || busy || !canAffordFirst || !getAvailability(selectedBoardNumber);
     if (busy && !state?.joined) {
       showMessage("A match is already running. Please wait for the next match.");
     } else if (!state?.match) {
@@ -446,7 +448,7 @@
       ? countdownText(state.match.countdownEndsAt)
       : state.match.status === "playing" ? "Playing"
       : (state.match.status === "completed" || state.match.status === "claiming") ? "Finished" : "Waiting";
-    if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);
+    if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);\n    if (info[4]) info[4].textContent = Number(state.match.prizePool || 0).toLocaleString("en-US") + " Br";
 
     const current = Number(state.match.currentCall || 0);
     const currentCall = document.querySelector(".current-call-panel strong");
