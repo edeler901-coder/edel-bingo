@@ -11,6 +11,67 @@ const {
 } = require("../services/playBingoService");
 
 const router = express.Router();
+const { db } = require("../config/firebase");
+
+router.use(requireTelegramAuth);
+
+router.get("/availability-stream", (req, res) => {
+  const ref = db.ref("playBingoEngine/currentMatch");
+  let closed = false;
+  const send = match => {
+    if (closed || res.writableEnded) return;
+    const players = Object.values(match?.players || {});
+    const used = new Set();
+    players.forEach(player => (player.boardNumbers || []).forEach(number => used.add(Number(number))));
+    const availableBoards = Array.from({ length: 200 }, (_, index) => ({
+      boardNumber: index + 1,
+      available: !used.has(index + 1)
+    }));
+    const publicMatch = match ? {
+      matchId: match.matchId || null,
+      status: match.status || "waiting",
+      playerCount: players.length,
+      players: players.map(player => ({
+        displayName: player.displayName || "Player",
+        boardNumbers: player.boardNumbers || []
+      })),
+      countdownEndsAt: match.countdownEndsAt || null,
+      calledNumbers: match.calledNumbers || [],
+      currentCall: match.currentCall || null,
+      winner: match.winner || null,
+      winners: Array.isArray(match.winners) ? match.winners : (match.winner ? [match.winner] : []),
+      resetAt: match.resetAt || null
+    } : null;
+    res.write("data: " + JSON.stringify({ match: publicMatch, availableBoards }) + "\n\n");
+  };
+
+  res.status(200);
+  res.set({
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no"
+  });
+  res.flushHeaders?.();
+  res.write("retry: 1000\n\n");
+
+  const onValue = snapshot => send(snapshot.val());
+  const onError = error => {
+    console.error("Play Bingo availability stream error:", error);
+    if (!closed && !res.writableEnded) res.end();
+  };
+  ref.on("value", onValue, onError);
+
+  const heartbeat = setInterval(() => {
+    if (!closed && !res.writableEnded) res.write(": keep-alive\n\n");
+  }, 25000);
+
+  res.on("close", () => {
+    closed = true;
+    clearInterval(heartbeat);
+    ref.off("value", onValue);
+  });
+});
 
 function getDisplayName(req) {
   const account = req.playerAccount || {};
@@ -38,8 +99,6 @@ router.use((req, res, next) => {
   }
   next();
 });
-
-router.use(requireTelegramAuth);
 
 router.get("/state", async (req, res) => {
   try {
