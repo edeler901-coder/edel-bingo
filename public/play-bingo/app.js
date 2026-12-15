@@ -712,6 +712,14 @@
     note.dataset.status = status;
   }
 
+  function clearClaimStatus() {
+    const note = $("claimStatus");
+    if (!note) return;
+    note.hidden = true;
+    note.textContent = "";
+    delete note.dataset.status;
+  }
+
   function createClaimId() {
     return "pbclaim-" + Date.now().toString(36) + "-" +
       Math.random().toString(36).slice(2, 10);
@@ -747,10 +755,7 @@
       }
 
       const winner = result.winner;
-      setClaimStatus(
-        "BINGO ACCEPTED — " + winner.displayName + " won with cartela " + winner.boardNumber + ".",
-        "success"
-      );
+      clearClaimStatus();
       console.info("[Play Bingo claim] accepted", { claimId, boardNumber: number });
 
       try {
@@ -762,7 +767,7 @@
       }
     } catch (error) {
       console.error("[Play Bingo claim] failed", { claimId, boardNumber: number, message: error.message });
-      setClaimStatus("BINGO REJECTED — " + error.message, "error");
+      clearClaimStatus();
       try {
         await loadState();
       } catch (refreshError) {
