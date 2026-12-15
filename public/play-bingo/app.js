@@ -440,11 +440,21 @@
   }
 
   function updateCountdownDisplay() {
-    if (!state?.match) return;
-    if (state.match.status === "countdown") {
-      const info = document.querySelectorAll(".game-info-bar > div strong");
-      if (info[2]) info[2].textContent = countdownText(state.match.countdownEndsAt);
+    const match = state?.match;
+    const pickerCountdown = $("playPickerCountdown");
+    if (pickerCountdown) {
+      if (!match) pickerCountdown.textContent = "—";
+      else if (match.status === "countdown") pickerCountdown.textContent = countdownText(match.countdownEndsAt);
+      else if (match.status === "waiting") pickerCountdown.textContent = "WAITING";
+      else if (match.status === "playing") pickerCountdown.textContent = "LIVE";
+      else pickerCountdown.textContent = "ENDED";
     }
+
+    if (match?.status === "countdown") {
+      const info = document.querySelectorAll(".game-info-bar > div strong");
+      if (info[2]) info[2].textContent = countdownText(match.countdownEndsAt);
+    }
+    if (!match) return;
     const canAdd = canAddBoards() && (state.playerBoards || []).length < 10;
     $("addBoardButton").hidden = !canAdd;
     $("addBoardButton").disabled = !canAdd;
