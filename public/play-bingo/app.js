@@ -263,12 +263,14 @@
   }
 
   function renderCalledNumbers(calledNumbers) {
-    const called = new Set((calledNumbers || []).map(Number));
+    const calls = (calledNumbers || []).map(Number);
+    const called = new Set(calls);
+    const latestCall = calls[calls.length - 1];
     const container = $("calledNumbersBoard");
     container.replaceChildren();
     for (let number = 1; number <= 75; number++) {
       const cell = document.createElement("span");
-      cell.className = "called-number" + (called.has(number) ? " called" : "");
+      cell.className = "called-number" + (called.has(number) ? " called" : "") + (number === latestCall ? " current" : "");
       cell.textContent = String(number);
       container.appendChild(cell);
     }
