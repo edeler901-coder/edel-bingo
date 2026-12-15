@@ -151,6 +151,10 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   font-weight:500;
 }
 .app.game-active .called-number.called {
+  background:#8749a9;
+  color:#fff;
+}
+.app.game-active .called-number.called.current {
   background:#20b26b;
   color:#fff;
 }
