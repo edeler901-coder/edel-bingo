@@ -503,9 +503,13 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 
 
-/* Keep only 5px below each Bingo button in multi-cartela mode. */
+/* Multi-cartela spacing: 5px top/sides, 3px bottom, and 3px between cartelas. */
 .app.game-active .player-cards-container.has-multiple-cartelas .player-card-area {
-  padding-bottom: 5px;
+  padding: 5px 5px 3px;
+  margin-bottom: 3px;
+}
+.app.game-active .player-cards-container.has-multiple-cartelas .player-card-area:last-child {
+  margin-bottom: 0;
 }
 
 
