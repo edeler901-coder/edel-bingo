@@ -479,8 +479,6 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active .game-main { min-height: 0; }
 .app.game-active .player-cards-container.has-multiple-cartelas {
   display: block;
-  height: 50dvh;
-  max-height: 50dvh;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -504,18 +502,6 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 /* Keep only 5px below each Bingo button in multi-cartela mode. */
 .app.game-active .player-cards-container.has-multiple-cartelas .player-card-area {
   padding-bottom: 5px;
-}
-
-
-/* Enable vertical cartela scrolling only when more than one cartela is displayed. */
-.app.game-active .player-cards-container.is-scrollable {
-  max-height: calc(100dvh - 180px);
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  padding-right: 3px;
-  scrollbar-width: thin;
 }
 
 
@@ -569,8 +555,18 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active {
   display:flex;
   flex-direction:column;
-  min-height:100dvh;
+  height:100dvh;
+  max-height:100dvh;
+  min-height:0;
+  overflow:hidden;
   padding-bottom:calc(76px + env(safe-area-inset-bottom));
+}
+.app.game-active > .play-bingo-page {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+  width:100%;
 }
 .app.game-active #gameRoom {
   display:flex;
@@ -597,6 +593,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active .live-game-layout {
   flex:1;
   min-height:0;
+  grid-template-rows:minmax(0,1fr);
   align-items:stretch;
 }
 .app.game-active .game-main {
@@ -605,10 +602,15 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   min-height:0;
 }
 .app.game-active .player-cards-container.has-multiple-cartelas {
-  flex:1;
+  flex:1 1 0%;
   height:auto;
   max-height:none;
   min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
 }
 .app.game-active .game-controls {
   position:fixed;
