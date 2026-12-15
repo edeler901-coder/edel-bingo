@@ -4,6 +4,7 @@ const {
   getBoard,
   getBoardAvailability,
   getMatchState,
+  continueAfterWinner,
   joinMatch,
   addBoard,
   addBoards,
@@ -196,6 +197,16 @@ router.post("/claim", async (req, res) => {
       claimId,
       error: error.message || "BINGO claim could not be validated."
     });
+  }
+});
+
+router.post("/continue", async (req, res) => {
+  try {
+    await continueAfterWinner(req.telegramUser.id);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Play Bingo continue error:", error);
+    return res.status(500).json({ success: false, error: "Could not continue to the next game." });
   }
 });
 
