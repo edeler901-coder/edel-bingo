@@ -9,6 +9,7 @@ const {
   claimBingo,
   leaveMatch
 } = require("../services/playBingoService");
+const { checkBalance, getWallet } = require("../services/playBingoPayments");
 
 const router = express.Router();
 const { db } = require("../config/firebase");
@@ -103,10 +104,7 @@ router.use((req, res, next) => {
 router.get("/state", async (req, res) => {
   try {
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = {
-      balance: Number(req.playerAccount.balance || 0),
-      bonusBalance: Number(req.playerAccount.bonusBalance || 0)
-    };
+    state.wallet = await getWallet(req.telegramUser.id);
     return res.json({ success: true, ...state });
   } catch (error) {
     console.error("Play Bingo state error:", error);
@@ -147,12 +145,10 @@ router.post("/join", async (req, res) => {
     const boardNumbers = Array.isArray(req.body.boardNumbers)
       ? req.body.boardNumbers
       : [req.body.boardNumber];
-    await checkBalance(req.telegramUser.id, boardNumbers.length);\n    await joinMatch(req.telegramUser.id, getDisplayName(req), boardNumbers);
+    await checkBalance(req.telegramUser.id, boardNumbers.length);
+    await joinMatch(req.telegramUser.id, getDisplayName(req), boardNumbers);
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = {
-      balance: Number(req.playerAccount.balance || 0),
-      bonusBalance: Number(req.playerAccount.bonusBalance || 0)
-    };
+    state.wallet = await getWallet(req.telegramUser.id);
     return res.json({ success: true, ...state });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
@@ -161,12 +157,11 @@ router.post("/join", async (req, res) => {
 
 router.post("/add-board", async (req, res) => {
   try {
+    const before = await getMatchState(req.telegramUser.id);
+    await checkBalance(req.telegramUser.id, (before.playerBoards || []).length + 1);
     await addBoard(req.telegramUser.id, req.body.boardNumber);
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = {
-      balance: Number(req.playerAccount.balance || 0),
-      bonusBalance: Number(req.playerAccount.bonusBalance || 0)
-    };
+    state.wallet = await getWallet(req.telegramUser.id);
     return res.json({ success: true, ...state });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
