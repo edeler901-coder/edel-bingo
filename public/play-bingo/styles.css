@@ -563,3 +563,66 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   opacity:1!important;
   cursor:not-allowed;
 }
+
+
+/* Game-room bottom navigation: reposition existing controls without changing their actions. */
+.app.game-active {
+  display:flex;
+  flex-direction:column;
+  min-height:100dvh;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
+}
+.app.game-active #gameRoom {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+  padding-bottom:0;
+}
+.app.game-active #gameRoomMain {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+}
+.app.game-active .game-info-bar {
+  flex-shrink:0;
+}
+.app.game-active #liveGameScreen {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+}
+.app.game-active .live-game-layout {
+  flex:1;
+  min-height:0;
+  align-items:stretch;
+}
+.app.game-active .game-main {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.app.game-active .player-cards-container.has-multiple-cartelas {
+  flex:1;
+  height:auto;
+  max-height:none;
+  min-height:0;
+}
+.app.game-active .game-controls {
+  position:fixed;
+  z-index:1000;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  width:min(100%,480px);
+  margin:0;
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  border-top:1px solid #ffffff20;
+  background:#0d101d;
+  gap:8px;
+}
+.app.game-active .game-controls button {
+  min-height:52px;
+}
