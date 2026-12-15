@@ -147,7 +147,7 @@ router.post("/join", async (req, res) => {
     const boardNumbers = Array.isArray(req.body.boardNumbers)
       ? req.body.boardNumbers
       : [req.body.boardNumber];
-    await joinMatch(req.telegramUser.id, getDisplayName(req), boardNumbers);
+    await checkBalance(req.telegramUser.id, boardNumbers.length);\n    await joinMatch(req.telegramUser.id, getDisplayName(req), boardNumbers);
     const state = await getMatchState(req.telegramUser.id);
     state.wallet = {
       balance: Number(req.playerAccount.balance || 0),
