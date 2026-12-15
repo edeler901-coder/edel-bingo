@@ -356,6 +356,7 @@
     $("winnerPopupBoardLabel").textContent = "WINNING BOARD #" + winner.boardNumber;
     const grid = $("winnerPopupGrid");
     grid.replaceChildren();
+    $("winnerPopupLetters").replaceChildren();
     ["B", "I", "N", "G", "O"].forEach(letter => {
       const heading = document.createElement("span");
       heading.className = "winner-popup-letter";
