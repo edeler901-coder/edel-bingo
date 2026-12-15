@@ -247,9 +247,7 @@
       showMessage("Insufficient balance. You need at least 10 Br before selecting a cartela.");
     } else if (busy && !state?.joined) {
       showMessage("A match is already running. Please wait for the next match.");
-    } else if (!state?.match) {
-      showMessage("Free game. Select a cartela to enter the room.");
-    } else {
+    } else if (state?.match) {
       showMessage("Select a cartela to enter the current room.");
     }
   }
