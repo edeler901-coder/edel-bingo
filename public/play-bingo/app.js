@@ -334,11 +334,32 @@
           if (marked.has(Number(value))) cell.classList.add("marked");
           cell.disabled = !canMark;
           cell.addEventListener("click", () => {
-            const next = markedByBoard.get(Number(board.boardNumber)) || new Set();
-            if (next.has(Number(value))) next.delete(Number(value));
-            else next.add(Number(value));
-            markedByBoard.set(Number(board.boardNumber), next);
-            cell.classList.toggle("marked", next.has(Number(value)));
+            const number = Number(value);
+            const current = markedByBoard.get(Number(board.boardNumber)) || new Set();
+            const shouldMark = !current.has(number);
+
+            // A manual mark belongs to the player, not to one individual cartela.
+            // Apply the same mark state to every owned cartela containing this number.
+            (boards || []).forEach(ownedBoard => {
+              const hasNumber = (ownedBoard.rows || []).some(row =>
+                (row || []).some(boardValue => Number(boardValue) === number)
+              );
+              if (!hasNumber) return;
+
+              const boardNumber = Number(ownedBoard.boardNumber);
+              const next = markedByBoard.get(boardNumber) || new Set();
+              if (shouldMark) next.add(number);
+              else next.delete(number);
+              markedByBoard.set(boardNumber, next);
+            });
+
+            container.querySelectorAll(".player-card-area").forEach(cardArea => {
+              cardArea.querySelectorAll(".player-cell").forEach(boardCell => {
+                if (Number(boardCell.textContent) === number) {
+                  boardCell.classList.toggle("marked", shouldMark);
+                }
+              });
+            });
             persistMarks();
           });
         }
