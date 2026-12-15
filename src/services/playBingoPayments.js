@@ -129,7 +129,19 @@ async function collectMatchFees(matchSnapshot) {
     }
   }
 
-  const result = await db.ref(MATCH_PATH).transaction(current => {
+  const matchRef = db.ref(MATCH_PATH);
+  const matchSnapshotBeforeTransaction = await matchRef.once("value");
+  const initialMatch = matchSnapshotBeforeTransaction.val();
+  let usedMatchFallback = false;
+
+  const result = await matchRef.transaction(current => {
+    // As with the wallet transaction, RTDB may first invoke this callback
+    // with null from its local cache even though the authoritative read above
+    // found the current match. Use that read once; never replace later values.
+    if (!current && !usedMatchFallback) {
+      usedMatchFallback = true;
+      current = initialMatch;
+    }
     if (!current || current.matchId !== matchId) return;
     current.feeSettlements = current.feeSettlements || {};
     for (const item of settled) {
