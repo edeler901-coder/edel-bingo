@@ -41,7 +41,8 @@ router.get("/availability-stream", (req, res) => {
       currentCall: match.currentCall || null,
       winner: match.winner || null,
       winners: Array.isArray(match.winners) ? match.winners : (match.winner ? [match.winner] : []),
-      resetAt: match.resetAt || null
+      resetAt: match.resetAt || null,
+      prizePool: Number(match.prizePool || 0)
     } : null;
     res.write("data: " + JSON.stringify({ match: publicMatch, availableBoards }) + "\n\n");
   };
