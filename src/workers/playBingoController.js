@@ -1,4 +1,5 @@
 const { db, admin } = require("../config/firebase");
+const { collectMatchFees, settleMatchWinners } = require("../services/playBingoPayments");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
@@ -68,6 +69,29 @@ async function advanceMatch() {
 
   if (!countdownDue && !callDue && !claimBatchDue && !resetDue) return nextPollDelay(liveMatch, now);
 
+  if (countdownDue) {
+    const ready = await collectMatchFees(liveMatch);
+    if (!ready) return 1000;
+  }
+
+  if (claimBatchDue) {
+    const payouts = await settleMatchWinners(liveMatch);
+    const finalized = await ref.transaction(match => {
+      if (!match || match.matchId !== liveMatch.matchId || match.status !== "claiming") return;
+      if (Number(match.claimBatchEndsAt || 0) > Date.now()) return;
+      match.payouts = payouts;
+      match.payoutsCompletedAt = Date.now();
+      match.prizePoolPaid = Number(match.prizePool || 0);
+      match.status = "completed";
+      match.completedAt = Date.now();
+      match.resetAt = Date.now() + 15000;
+      match.nextCallAt = null;
+      return match;
+    });
+    if (!finalized.committed) return 1000;
+    return nextPollDelay(finalized.snapshot.val(), Date.now());
+  }
+
   const result = await ref.transaction(match => {
     const transactionNow = Date.now();
     // Returning undefined aborts an RTDB transaction immediately. The first
@@ -84,7 +108,7 @@ async function advanceMatch() {
       if (!pool.length) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + NO_WINNER_DISPLAY_MS;
+        match.resetAt = transactionNow + 15000;
         match.nextCallAt = null;
         return match;
       }
@@ -109,7 +133,7 @@ async function advanceMatch() {
       if (pool.length === 0) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + NO_WINNER_DISPLAY_MS;
+        match.resetAt = transactionNow + 15000;
         match.nextCallAt = null;
         return match;
       }
