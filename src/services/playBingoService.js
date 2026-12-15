@@ -390,7 +390,7 @@ async function leaveMatch(telegramId) {
 
 async function continueAfterWinner(telegramId) {
   const playerId = String(telegramId);
-  const rootRef = db.ref();
+  const engineRef = db.ref("playBingoEngine");
   const matchSnapshot = await db.ref(MATCH_PATH).once("value");
   const match = matchSnapshot.val();
   const winners = Array.isArray(match?.winners) ? match.winners : match?.winner ? [match.winner] : [];
@@ -423,18 +423,16 @@ async function continueAfterWinner(telegramId) {
       prizePool: Number(match.prizePool || 0)
     };
 
-    await rootRef.transaction(root => {
-      if (!root) return root;
-      const engine = root.playBingoEngine || {};
+    await engineRef.transaction(engine => {
+      if (!engine) return engine;
       const current = engine.currentMatch;
-      if (!current || current.matchId !== match.matchId) return root;
+      if (!current || current.matchId !== match.matchId) return engine;
       engine.playerResults = engine.playerResults || {};
       for (const id of Object.keys(current.players || {})) {
         engine.playerResults[id] = archivedResult;
       }
       engine.currentMatch = null;
-      root.playBingoEngine = engine;
-      return root;
+      return engine;
     });
   }
 
