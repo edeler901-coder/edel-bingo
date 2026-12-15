@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#160d2b">
   <title>Play Bingo | Bingo Champions</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="play-bingo/styles.css">
+  <link rel="stylesheet" href="play-bingo/styles.css?v=20261215-picker-countdown1">
   <style>
     .claim-status{margin:0 0 10px;padding:10px 12px;border:1px solid #ffffff26;border-radius:10px;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;line-height:1.4;text-align:center;overflow-wrap:anywhere}
     .claim-status[data-status="pending"]{border-color:#f2c34b;color:#ffe18a}
@@ -18,10 +18,11 @@
   <div class="app game-active play-bingo-theme">
     <main class="play-bingo-page">
       <section id="boardPicker" class="play-bingo-picker">
-        <div class="play-bingo-balances" aria-label="Player balances">
+        <div class="play-bingo-balances" aria-label="Player balances and countdown">
           <div class="play-bingo-balance"><span>WALLET</span><strong id="playWalletBalance">—</strong></div>
           <div class="play-bingo-balance"><span>BONUS</span><strong id="playBonusBalance">—</strong></div>
           <div class="play-bingo-balance"><span>ENTRY FEE</span><strong>FREE</strong></div>
+          <div class="play-bingo-balance"><span>COUNTDOWN</span><strong id="playPickerCountdown">—</strong></div>
         </div>
         <div id="boardChoices" class="board-choices" aria-label="Boards 1 to 100"></div>
         <p class="play-bingo-prize-note">Free test mode: no entry fee, no wallet deduction, and no prize pool.</p>
@@ -98,6 +99,6 @@
       </div>
     </main>
   </div>
-  <script src="play-bingo/app.js?v=20261214-bingo-button-fix1"></script>
+  <script src="play-bingo/app.js?v=20261215-picker-countdown1"></script>
 </body>
 </html>
