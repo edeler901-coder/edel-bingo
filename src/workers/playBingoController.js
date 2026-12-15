@@ -12,12 +12,15 @@ function nextPollDelay(match, now = Date.now()) {
   if (!match) return 5000;
   if (match.status === "waiting") return 2000;
 
+  const claimDeadline = match.status === "claiming"
+    ? Number(match.claimBatchEndsAt || match.completedAt || Date.now())
+    : 0;
   const deadline = match.status === "countdown"
     ? Number(match.countdownEndsAt || 0)
     : match.status === "playing"
       ? Number(match.nextCallAt || 0)
       : match.status === "claiming"
-        ? Number(match.claimBatchEndsAt || 0)
+        ? claimDeadline
         : match.status === "completed"
           ? Number(match.resetAt || 0)
           : 0;
@@ -58,10 +61,13 @@ async function advanceMatch() {
     Number(liveMatch.nextCallAt || 0) > 0 &&
     Number(liveMatch.nextCallAt) <= now;
 
+  // Recover incomplete claiming records that have no batch deadline.
+  const claimBatchDeadline = liveMatch.status === "claiming"
+    ? Number(liveMatch.claimBatchEndsAt || liveMatch.completedAt || now)
+    : 0;
   const claimBatchDue =
     liveMatch.status === "claiming" &&
-    Number(liveMatch.claimBatchEndsAt || 0) > 0 &&
-    Number(liveMatch.claimBatchEndsAt) <= now;
+    claimBatchDeadline <= now;
 
   const noWinnerSettlementDue =
     liveMatch.status === "completed" &&
