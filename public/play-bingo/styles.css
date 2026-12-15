@@ -55,7 +55,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 .app.game-active .game-info-bar {
   display: grid;
-  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-template-columns: repeat(6,minmax(0,1fr));
   gap: 7px;
   margin: 0 0 12px;
   padding: 0;
