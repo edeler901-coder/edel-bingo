@@ -423,7 +423,9 @@ async function getMatchState(telegramId) {
       currentCall: match.currentCall || null,
       winner: match.winner || null,
       winners: Array.isArray(match.winners) ? match.winners : (match.winner ? [match.winner] : []),
-      resetAt: match.resetAt || null
+      resetAt: match.resetAt || null,
+      prizePool: Number(match.prizePool || 0),
+      houseRevenue: Number(match.houseRevenue || 0)
     } : null
   };
 }
