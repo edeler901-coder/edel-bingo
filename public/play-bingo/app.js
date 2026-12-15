@@ -26,6 +26,64 @@
   let markedMatchId = null;
   let renderedPlayerCardsKey = null;
   let winnerPopupDismissedMatchId = null;
+  let availabilityAbortController = null;
+  let availabilityReconnectTimer = null;
+
+  function stopAvailabilityStream() {
+    if (availabilityAbortController) availabilityAbortController.abort();
+    availabilityAbortController = null;
+    if (availabilityReconnectTimer) clearTimeout(availabilityReconnectTimer);
+    availabilityReconnectTimer = null;
+  }
+
+  async function startAvailabilityStream() {
+    if (state?.joined || availabilityAbortController || availabilityReconnectTimer) return;
+    const controller = new AbortController();
+    availabilityAbortController = controller;
+    try {
+      const response = await fetch(API + "/availability-stream", {
+        headers: { "X-Telegram-Init-Data": tg?.initData || "" },
+        signal: controller.signal
+      });
+      if (!response.ok || !response.body) throw new Error("Availability stream unavailable.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let boundary;
+        while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          const dataLine = block.split("\n").find(line => line.startsWith("data:"));
+          if (!dataLine) continue;
+          try {
+            const update = JSON.parse(dataLine.slice(5).trim());
+            if (state?.joined) continue;
+            state = state || {};
+            state.match = update.match || null;
+            state.availableBoards = update.availableBoards || [];
+            renderMainPicker();
+            updateCountdownDisplay();
+          } catch (error) {
+            console.warn("[Play Bingo availability] invalid update", error);
+          }
+        }
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) console.warn("[Play Bingo availability] stream disconnected", error.message);
+    } finally {
+      if (availabilityAbortController === controller) availabilityAbortController = null;
+      if (!controller.signal.aborted && !state?.joined) {
+        availabilityReconnectTimer = setTimeout(() => {
+          availabilityReconnectTimer = null;
+          startAvailabilityStream();
+        }, 1000);
+      }
+    }
+  }
 
   function restoreMarksForCurrentMatch() {
     const matchId = state?.match?.matchId;
@@ -471,6 +529,7 @@
       state = await request("/state");
       updateWallet(state.wallet);
       if (state.joined && state.match) {
+        stopAvailabilityStream();
         if (!additionalPicker.hidden && canAddBoards()) {
           renderAdditionalChoices();
         } else {
@@ -479,6 +538,7 @@
       } else {
         setPickerVisible();
         renderMainPicker();
+        startAvailabilityStream();
       }
     } catch (error) {
       showMessage(error.message);
@@ -496,6 +556,7 @@
         method: "POST",
         body: JSON.stringify({ boardNumbers: [selectedBoardNumber] })
       });
+      stopAvailabilityStream();
       updateWallet(state.wallet);
       renderRoom();
     } catch (error) {
@@ -681,7 +742,9 @@
   // One light refresh loop; the server owns the countdown and number-calling timer.
   setInterval(() => {
     updateCountdownDisplay();
-    pollCount += 1;
-    if (pollCount % 2 === 0) loadState();
+    if (state?.joined) {
+      pollCount += 1;
+      if (pollCount % 2 === 0) loadState();
+    }
   }, 1000);
 })();
