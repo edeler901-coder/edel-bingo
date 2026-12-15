@@ -390,7 +390,7 @@
     if (!popup || !message) return;
     const matchId = matchData?.matchId || null;
     const continueButton = $("winnerPopupClose");
-    if (continueButton) continueButton.disabled = matchData?.status === "claiming";
+    if (continueButton) continueButton.disabled = false;
     if (!matchId || !winners.length || winnerPopupDismissedMatchId === matchId) {
       popup.hidden = true;
       return;
