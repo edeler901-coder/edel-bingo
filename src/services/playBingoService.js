@@ -337,6 +337,7 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
       telegramId: playerId,
       displayName: player.displayName || "Player",
       boardNumber: Number(boardNumber),
+      card: boardCache[Number(boardNumber)].rows,
       claimedAt: now
     };
     match.winners = [...existingWinners, winningRecord];
