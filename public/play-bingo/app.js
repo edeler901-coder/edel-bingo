@@ -17,6 +17,7 @@
   const confirmAdditionalButton = $("confirmAdditionalBoardButton");
 
   let state = null;
+  const telegramUserId = String(tg?.initDataUnsafe?.user?.id || "unknown");
   const joinedSessionKey = "playBingoJoinedSession:" + telegramUserId;
   function readJoinedSession() {
     try {
@@ -36,7 +37,6 @@
   let loading = false;
   let pollCount = 0;
   const markedByBoard = new Map();
-  const telegramUserId = String(tg?.initDataUnsafe?.user?.id || "unknown");
   let markedMatchId = null;
   let renderedPlayerCardsKey = null;
   let winnerPopupDismissedMatchId = null;
