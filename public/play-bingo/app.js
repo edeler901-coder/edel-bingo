@@ -450,7 +450,8 @@
       ? countdownText(state.match.countdownEndsAt)
       : state.match.status === "playing" ? "Playing"
       : (state.match.status === "completed" || state.match.status === "claiming") ? "Finished" : "Waiting";
-    if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);\n    if (info[4]) info[4].textContent = Number(state.match.prizePool || 0).toLocaleString("en-US") + " Br";
+    if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);
+    if (info[4]) info[4].textContent = Number(state.match.prizePool || 0).toLocaleString("en-US") + " Br";
 
     const current = Number(state.match.currentCall || 0);
     const currentCall = document.querySelector(".current-call-panel strong");

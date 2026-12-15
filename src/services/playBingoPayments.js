@@ -3,14 +3,12 @@ const { db } = require("../config/firebase");
 const ENTRY_FEE = 10;
 const HOUSE_RATE = 0.20;
 const MATCH_PATH = "playBingoEngine/currentMatch";
+const HOUSE_LEDGER_PATH = "playBingoEngine/houseLedger";
 
 async function getWallet(telegramId) {
   const snapshot = await db.ref("players/" + String(telegramId)).once("value");
   const account = snapshot.val() || {};
-  return {
-    balance: Number(account.balance || 0),
-    bonusBalance: Number(account.bonusBalance || 0)
-  };
+  return { balance: Number(account.balance || 0), bonusBalance: Number(account.bonusBalance || 0) };
 }
 
 async function checkBalance(telegramId, cartelaCount = 1) {
@@ -23,25 +21,41 @@ async function checkBalance(telegramId, cartelaCount = 1) {
   return wallet;
 }
 
+async function recordHouseReceipt(matchId, receiptKey, amount) {
+  const value = Number(Number(amount || 0).toFixed(2));
+  if (!matchId || !receiptKey || value <= 0) return;
+  const result = await db.ref(HOUSE_LEDGER_PATH).transaction(ledger => {
+    ledger = ledger || {};
+    ledger.total = Number(ledger.total || 0);
+    ledger.matches = ledger.matches || {};
+    const match = ledger.matches[matchId] || { receipts: {}, total: 0 };
+    match.receipts = match.receipts || {};
+    if (Object.prototype.hasOwnProperty.call(match.receipts, receiptKey)) return ledger;
+    match.receipts[receiptKey] = value;
+    match.total = Number((Number(match.total || 0) + value).toFixed(2));
+    ledger.total = Number((ledger.total + value).toFixed(2));
+    ledger.matches[matchId] = match;
+    return ledger;
+  });
+  if (!result.committed) throw new Error("Play Bingo house receipt could not be recorded.");
+}
+
 async function collectMatchFees(matchSnapshot) {
   const matchId = String(matchSnapshot?.matchId || "");
   if (!matchId) throw new Error("Match ID is missing; entry fees were not collected.");
-  const playerEntries = Object.entries(matchSnapshot.players || {});
   const settled = [];
 
-  for (const [playerId, player] of playerEntries) {
+  for (const [playerId, player] of Object.entries(matchSnapshot.players || {})) {
     if (player.feeSettled) {
       settled.push({ playerId, payment: player.feePayment || null });
       continue;
     }
-
     const boardCount = (player.boardNumbers || []).length;
     if (!boardCount) continue;
     const total = ENTRY_FEE * boardCount;
     let payment = null;
     let rejection = null;
-    const accountRef = db.ref("players/" + playerId);
-    const result = await accountRef.transaction(account => {
+    const result = await db.ref("players/" + playerId).transaction(account => {
       rejection = null;
       if (!account) {
         rejection = "Player wallet not found.";
@@ -53,41 +67,26 @@ async function collectMatchFees(matchSnapshot) {
         payment = previous;
         return account;
       }
-
       const main = Math.max(0, Number(account.balance || 0));
       const bonus = Math.max(0, Number(account.bonusBalance || 0));
       if (main + bonus < total) {
         rejection = "Insufficient balance at match start.";
         return;
       }
-
       const mainDeducted = Math.min(main, total);
       const bonusDeducted = total - mainDeducted;
       const houseFee = Number((total * HOUSE_RATE).toFixed(2));
       const prizeContribution = Number((total - houseFee).toFixed(2));
       account.balance = Number((main - mainDeducted).toFixed(2));
       account.bonusBalance = Number((bonus - bonusDeducted).toFixed(2));
-      payment = {
-        status: "charged",
-        matchId,
-        boardCount,
-        total,
-        mainDeducted,
-        bonusDeducted,
-        houseFee,
-        prizeContribution,
-        paidAt: Date.now()
-      };
+      payment = { status: "charged", matchId, boardCount, total, mainDeducted, bonusDeducted, houseFee, prizeContribution, paidAt: Date.now() };
       account.playBingoPayments[matchId] = payment;
       return account;
     });
 
     if (!result.committed || rejection || !payment) {
-      // A player who cannot pay is removed before the game starts. Other
-      // players' successful, idempotent payments remain attached to this match.
-      let removalReason = rejection || "Entry fee could not be collected.";
-      const matchRef = db.ref(MATCH_PATH);
-      await matchRef.transaction(current => {
+      const reason = rejection || "Entry fee could not be collected.";
+      await db.ref(MATCH_PATH).transaction(current => {
         if (!current?.players?.[playerId] || current.players[playerId].feeSettled) return current;
         delete current.players[playerId];
         if (Object.keys(current.players || {}).length < 2 && current.status === "countdown") {
@@ -97,21 +96,25 @@ async function collectMatchFees(matchSnapshot) {
         }
         return current;
       });
-      console.warn("[Play Bingo fees] player removed before start:", playerId, removalReason);
+      console.warn("[Play Bingo fees] player removed before start:", playerId, reason);
       continue;
     }
     settled.push({ playerId, payment });
   }
 
-  const matchRef = db.ref(MATCH_PATH);
-  const result = await matchRef.transaction(current => {
+  for (const item of settled) {
+    if (item.payment?.houseFee > 0) {
+      await recordHouseReceipt(matchId, "entry-fee-" + item.playerId, item.payment.houseFee);
+    }
+  }
+
+  const result = await db.ref(MATCH_PATH).transaction(current => {
     if (!current || current.matchId !== matchId) return;
     current.feeSettlements = current.feeSettlements || {};
     for (const item of settled) {
       const player = current.players?.[item.playerId];
-      if (!player || player.feeSettled) continue;
+      if (!player || player.feeSettled || !item.payment) continue;
       const payment = item.payment;
-      if (!payment) continue;
       player.feeSettled = true;
       player.feePayment = {
         total: payment.total,
@@ -125,32 +128,25 @@ async function collectMatchFees(matchSnapshot) {
     }
     return current;
   });
-
   const latest = result.snapshot.val();
-  return Boolean(latest && latest.matchId === matchId &&
-    latest.status === "countdown" && Object.keys(latest.players || {}).length >= 2);
+  return Boolean(latest && latest.matchId === matchId && latest.status === "countdown" && Object.keys(latest.players || {}).length >= 2);
 }
 
 async function settleMatchWinners(matchSnapshot) {
   const matchId = String(matchSnapshot?.matchId || "");
-  const winners = Array.isArray(matchSnapshot?.winners)
-    ? matchSnapshot.winners
-    : matchSnapshot?.winner ? [matchSnapshot.winner] : [];
+  const sourceWinners = Array.isArray(matchSnapshot?.winners) ? matchSnapshot.winners : matchSnapshot?.winner ? [matchSnapshot.winner] : [];
+  const winners = [...new Map(sourceWinners.filter(w => w?.telegramId != null).map(w => [String(w.telegramId), w])).values()];
   const pool = Math.max(0, Number(matchSnapshot?.prizePool || 0));
-
   if (!matchId || !winners.length || pool <= 0) return [];
 
   const baseShare = Math.floor((pool / winners.length) * 100) / 100;
-  let remainder = Number((pool - baseShare * winners.length).toFixed(2));
+  const remainder = Number((pool - baseShare * winners.length).toFixed(2));
   const payouts = [];
-
   for (let index = 0; index < winners.length; index++) {
-    const winner = winners[index];
+    const playerId = String(winners[index].telegramId);
     const amount = Number((baseShare + (index === 0 ? remainder : 0)).toFixed(2));
-    const playerId = String(winner.telegramId);
-    const accountRef = db.ref("players/" + playerId);
     let paidAmount = 0;
-    const result = await accountRef.transaction(account => {
+    const result = await db.ref("players/" + playerId).transaction(account => {
       if (!account) return;
       account.playBingoPayouts = account.playBingoPayouts || {};
       const previous = account.playBingoPayouts[matchId];
@@ -159,21 +155,34 @@ async function settleMatchWinners(matchSnapshot) {
         return account;
       }
       account.balance = Number((Number(account.balance || 0) + amount).toFixed(2));
-      account.playBingoPayouts[matchId] = {
-        status: "paid",
-        matchId,
-        amount,
-        paidAt: Date.now()
-      };
+      account.playBingoPayouts[matchId] = { status: "paid", matchId, amount, paidAt: Date.now() };
       paidAmount = amount;
       return account;
     });
-    if (!result.committed || !paidAmount) {
-      throw new Error("Winner payout could not be confirmed for player " + playerId + ".");
-    }
+    if (!result.committed || !paidAmount) throw new Error("Winner payout could not be confirmed for player " + playerId + ".");
     payouts.push({ telegramId: playerId, amount: paidAmount });
   }
   return payouts;
 }
 
-module.exports = { ENTRY_FEE, getWallet, checkBalance, collectMatchFees, settleMatchWinners };
+async function settleUnclaimedPrizePool(matchSnapshot) {
+  const matchId = String(matchSnapshot?.matchId || "");
+  const pool = Math.max(0, Number(matchSnapshot?.prizePool || 0));
+  if (!matchId || pool <= 0) return 0;
+  await recordHouseReceipt(matchId, "unclaimed-prize-pool", pool);
+  const result = await db.ref(MATCH_PATH).transaction(match => {
+    if (!match || match.matchId !== matchId || match.status !== "completed") return match;
+    const winnersExist = Array.isArray(match.winners) ? match.winners.length > 0 : Boolean(match.winner);
+    if (winnersExist) return match;
+    match.prizePoolAwardedToHouse = true;
+    match.prizePoolAwardedToHouseAt = match.prizePoolAwardedToHouseAt || Date.now();
+    return match;
+  });
+  const latest = result.snapshot.val();
+  if (!latest || latest.matchId !== matchId || latest.prizePoolAwardedToHouse !== true) {
+    throw new Error("Unclaimed Play Bingo prize pool could not be confirmed as house revenue.");
+  }
+  return pool;
+}
+
+module.exports = { ENTRY_FEE, getWallet, checkBalance, collectMatchFees, settleMatchWinners, settleUnclaimedPrizePool };

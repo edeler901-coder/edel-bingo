@@ -1,5 +1,5 @@
 const { db, admin } = require("../config/firebase");
-const { collectMatchFees, settleMatchWinners } = require("../services/playBingoPayments");
+const { collectMatchFees, settleMatchWinners, settleUnclaimedPrizePool } = require("../services/playBingoPayments");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
@@ -63,9 +63,20 @@ async function advanceMatch() {
     Number(liveMatch.claimBatchEndsAt || 0) > 0 &&
     Number(liveMatch.claimBatchEndsAt) <= now;
 
+  const noWinnerSettlementDue =
+    liveMatch.status === "completed" &&
+    !(Array.isArray(liveMatch.winners) ? liveMatch.winners.length : liveMatch.winner) &&
+    Number(liveMatch.prizePool || 0) > 0 &&
+    liveMatch.prizePoolAwardedToHouse !== true;
+
   const resetDue =
     liveMatch.status === "completed" &&
     Number(liveMatch.resetAt || 0) <= now;
+
+  if (noWinnerSettlementDue) {
+    await settleUnclaimedPrizePool(liveMatch);
+    return 1000;
+  }
 
   if (!countdownDue && !callDue && !claimBatchDue && !resetDue) return nextPollDelay(liveMatch, now);
 
