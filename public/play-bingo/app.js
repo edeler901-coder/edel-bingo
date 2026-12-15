@@ -682,6 +682,6 @@
   setInterval(() => {
     updateCountdownDisplay();
     pollCount += 1;
-    if (pollCount % 2 === 0 && state?.joined) loadState();
+    if (pollCount % 2 === 0) loadState();
   }, 1000);
 })();
