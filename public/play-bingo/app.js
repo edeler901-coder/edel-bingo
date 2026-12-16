@@ -208,20 +208,23 @@
     return state?.availableBoards?.find(item => Number(item.boardNumber) === number)?.available !== false;
   }
 
-  function renderChoices(container, start, end, selected, availability, className, onSelect) {
+  function renderChoices(container, start, end, selected, isTaken, canSelect, className, onSelect) {
     container.replaceChildren();
     for (let number = start; number <= end; number++) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = className;
       button.textContent = String(number);
-      const available = availability(number);
-      button.disabled = !available;
-      if (!available) button.classList.add("already-added");
+      const taken = isTaken(number);
+      const selectable = !taken && canSelect(number);
       const isSelected = selected instanceof Set ? selected.has(number) : selected === number;
+      button.disabled = !selectable;
+      if (taken) button.classList.add("taken");
       if (isSelected) button.classList.add("selected");
       button.setAttribute("aria-pressed", isSelected ? "true" : "false");
-      button.addEventListener("click", () => onSelect(number));
+      button.addEventListener("click", () => {
+        if (selectable) onSelect(number);
+      });
       container.appendChild(button);
     }
   }
@@ -257,7 +260,8 @@
       1,
       100,
       selectedBoardNumber,
-      number => !busy && canAffordFirst && getAvailability(number),
+      number => !getAvailability(number),
+      number => !busy && canAffordFirst,
       "board-choice",
       number => {
         selectedBoardNumber = number;
@@ -695,8 +699,8 @@
       101,
       200,
       selectedAdditionalBoards,
-      number => getAvailability(number) &&
-        (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
+      number => !getAvailability(number),
+      number => (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
         10 * ((state.playerBoards || []).length + 1),
       "additional-board-choice",
       number => {
