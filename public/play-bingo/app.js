@@ -495,6 +495,19 @@
       cell.textContent = number === 0 ? "FREE" : String(number);
       grid.appendChild(cell);
     }));
+    let amountBox = $("winnerPopupAmount");
+    if (!amountBox) {
+      amountBox = document.createElement("div");
+      amountBox.id = "winnerPopupAmount";
+      amountBox.className = "winner-popup-amount";
+      amountBox.innerHTML = '<span>WINNING AMOUNT</span><strong></strong>';
+      const closeButton = $("winnerPopupClose");
+      if (closeButton?.parentNode) closeButton.parentNode.insertBefore(amountBox, closeButton.nextSibling);
+    }
+    const amountValue = amountBox.querySelector("strong");
+    if (amountValue) {
+      amountValue.textContent = Number(matchData?.prizePool || 0).toLocaleString("en-US") + " Br";
+    }
     popup.hidden = false;
   }
 
