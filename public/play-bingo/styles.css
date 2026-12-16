@@ -365,22 +365,27 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .additional-board-choices{
   display:grid;
   grid-template-columns:repeat(10,minmax(0,1fr));
-  gap:5px;
+  gap:6px;
 }
 .additional-board-choice{
   min-width:0;
   aspect-ratio:1;
   padding:0;
   border:1px solid #ffffff20;
-  border-radius:7px;
-  background:#2b2040;
-  color:#f0eafa;
-  font-size:clamp(10px,2.8vw,14px);
+  border-radius:9px;
+  background:#211536;
+  color:#f0f2fa;
+  font-size:clamp(11px,3.5vw,19px);
   font-weight:800;
+  display:grid;
+  place-items:center;
 }
+.additional-board-choice:active{transform:scale(.96)}
 .additional-board-choice.selected{
   background:#f2c34b;
   color:#21152f;
+  border-color:#ffe18a;
+  box-shadow:0 0 0 2px #f2c34b35;
 }
 .additional-board-choice:disabled,
 .additional-board-choice.already-added{
