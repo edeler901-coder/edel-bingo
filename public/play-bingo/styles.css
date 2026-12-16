@@ -18,9 +18,9 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .play-bingo-picker .board-choices{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:0}
 .play-bingo-picker .board-choice{min-width:0;aspect-ratio:1;padding:0;border:1px solid #ffffff20;border-radius:9px;background:#211536;color:#f0f2fa;font-size:clamp(11px,3.5vw,19px);font-weight:800;display:grid;place-items:center}
 .play-bingo-picker .board-choice:active{transform:scale(.96)}
-.play-bingo-picker .board-choice.selected{background:#A65D78;color:#fff;border-color:#D58AA3;box-shadow:0 0 0 2px #A65D7835}
+.play-bingo-picker .board-choice.selected{background:#FFD24A;color:#21152F;border-color:#FFE58A;box-shadow:0 0 0 2px #FFD24A55}
 .play-bingo-picker .board-choice.taken,
-.additional-board-choice.taken{background:#D69B45;color:#21152F;border-color:#F0C477;opacity:1;cursor:not-allowed}
+.additional-board-choice.taken{background:#A65D78;color:#fff;border-color:#D58AA3;opacity:1;cursor:not-allowed}
 .play-bingo-picker .board-choice:disabled:not(.taken),
 .additional-board-choice:disabled:not(.taken){opacity:.45;cursor:not-allowed}
 .selection-bottom{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center;margin:28px 0 0}
@@ -386,10 +386,10 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 .additional-board-choice:active{transform:scale(.96)}
 .additional-board-choice.selected{
-  background:#A65D78;
-  color:#fff;
-  border-color:#D58AA3;
-  box-shadow:0 0 0 2px #A65D7835;
+  background:#FFD24A;
+  color:#21152F;
+  border-color:#FFE58A;
+  box-shadow:0 0 0 2px #FFD24A55;
 }
 .additional-board-bottom{
   display:grid;
