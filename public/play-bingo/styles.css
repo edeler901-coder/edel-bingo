@@ -715,8 +715,39 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 .winner-popup-letters{margin-bottom:3px}
 .winner-popup-letter{
-  color:#d6a8f0;
+  display:grid;
+  place-items:center;
+  aspect-ratio:1;
+  border-radius:50%;
+  color:#fff;
   font-size:clamp(16px,4.7vw,28px);
+  font-weight:900;
+}
+.winner-popup-letter:nth-child(1){background:#f3a000}
+.winner-popup-letter:nth-child(2){background:#49c72e}
+.winner-popup-letter:nth-child(3){background:#3296ca}
+.winner-popup-letter:nth-child(4){background:#e84452}
+.winner-popup-letter:nth-child(5){background:#8749a9}
+.winner-popup-amount{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  margin-top:14px;
+  padding:11px 10px;
+  border:1px solid #f3c45b66;
+  border-radius:14px;
+  background:#f3c45b14;
+}
+.winner-popup-amount span{
+  color:#f3c45b;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:1.1px;
+}
+.winner-popup-amount strong{
+  color:#fff;
+  font-size:24px;
   font-weight:900;
 }
 .winner-popup-cell{
