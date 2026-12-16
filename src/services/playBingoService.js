@@ -284,6 +284,9 @@ function hasFourCorners(boardNumber, calledNumbers) {
 async function claimBingo(telegramId, requestedBoardNumber = null) {
   const playerId = String(telegramId);
   await loadBoardCache();
+  const accountSnapshot = await db.ref("players/" + playerId).once("value");
+  const phoneDigits = String(accountSnapshot.val()?.phoneNumber || "").replace(/\\D/g, "");
+  const phoneLast4 = phoneDigits.length >= 4 ? phoneDigits.slice(-4) : "";
   let rejection = null;
   let winningRecord = null;
   const ref = db.ref(MATCH_PATH);
@@ -358,6 +361,7 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
     winningRecord = {
       telegramId: playerId,
       displayName: player.displayName || "Player",
+      ...(phoneLast4 ? { phoneLast4 } : {}),
       boardNumber: Number(boardNumber),
       card: boardCache[Number(boardNumber)].rows,
       claimedAt: now
