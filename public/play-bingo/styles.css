@@ -663,3 +663,97 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+
+/* Refreshed Play Bingo winner popup — matched to the live cartela geometry. */
+.winner-popup{
+  padding:12px;
+  background:rgba(5,9,19,.88);
+  backdrop-filter:blur(9px);
+}
+.winner-popup-card{
+  width:min(300px,calc(100vw - 24px));
+  height:min(600px,calc(100dvh - 24px));
+  max-height:600px;
+  overflow-y:auto;
+  padding:18px 14px 14px;
+  border:1px solid #985bbd;
+  border-radius:22px;
+  background:linear-gradient(155deg,#292d3c 0%,#171b2a 58%,#241936 100%);
+  box-shadow:0 20px 60px #000c,0 0 26px #8749a933;
+  color:#f5f5fb;
+}
+.winner-popup-trophy{
+  margin:0 0 7px;
+  font-size:48px;
+  line-height:1.1;
+  filter:drop-shadow(0 4px 10px #f3a00055);
+}
+.winner-popup-eyebrow,
+.winner-popup-marked-note{
+  display:none!important;
+}
+.winner-popup-card h2{
+  margin:0 0 9px;
+  color:#fff;
+  font-size:19px;
+  line-height:1.25;
+  font-weight:900;
+  overflow-wrap:anywhere;
+}
+.winner-popup-board-label{
+  margin:0 0 9px;
+  color:#f3c45b;
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:.6px;
+}
+.winner-popup-letters,
+.winner-popup-grid{
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:3px;
+}
+.winner-popup-letters{margin-bottom:3px}
+.winner-popup-letter{
+  color:#d6a8f0;
+  font-size:clamp(16px,4.7vw,28px);
+  font-weight:900;
+}
+.winner-popup-cell{
+  aspect-ratio:1 / 1.12;
+  min-width:0;
+  padding:0;
+  border:0;
+  border-radius:6px;
+  background:#484953;
+  color:#fff;
+  font-family:Georgia,serif;
+  font-size:clamp(17px,5vw,27px);
+  font-weight:700;
+}
+.winner-popup-cell.is-marked{
+  background:#20b26b;
+  color:#fff;
+}
+.winner-popup-cell.is-winning-line{
+  background:#f3c45b;
+  color:#202434;
+  box-shadow:inset 0 0 0 1px #fff8,0 0 9px #f3c45b55;
+}
+.winner-popup-card button{
+  position:sticky;
+  bottom:0;
+  margin-top:14px;
+  min-height:50px;
+  border:1px solid #ffe09a;
+  border-radius:28px;
+  background:linear-gradient(100deg,#f3a000,#f3c45b);
+  color:#202434;
+  font-size:15px;
+  font-weight:900;
+  box-shadow:0 5px 18px #f3a00035;
+}
+@media(max-height:650px){
+  .winner-popup-card{height:calc(100dvh - 20px);padding-top:12px}
+  .winner-popup-trophy{font-size:40px}
+}
