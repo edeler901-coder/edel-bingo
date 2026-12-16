@@ -224,7 +224,16 @@
     }
   }
 
+  function renderPrizePool() {
+    const amount = Number(state?.match?.prizePool || 0).toLocaleString("en-US") + " Br";
+    const pickerPool = $("playPickerPrizePool");
+    const roomPool = $("playRoomPrizePool");
+    if (pickerPool) pickerPool.textContent = amount;
+    if (roomPool) roomPool.textContent = amount;
+  }
+
   function renderMainPicker() {
+    renderPrizePool();
     const busy = ["playing", "claiming", "completed"].includes(state?.match?.status);
     const availableFunds = Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0);
     const canAffordFirst = availableFunds >= 10;
@@ -476,6 +485,7 @@
 
   function renderRoom() {
     if (!state?.match) return setPickerVisible();
+    renderPrizePool();
     setRoomVisible();
 
     const matchIdDisplay = document.getElementById("playBingoDisplayMatchId");
