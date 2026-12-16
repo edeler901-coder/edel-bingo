@@ -320,14 +320,38 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
     }
 
     const playerBoards = (player.boardNumbers || []).map(Number);
-    const boardNumber = requestedBoardNumber == null
+    const requestedNumber = requestedBoardNumber == null ? null : Number(requestedBoardNumber);
+    const ownsRequestedBoard = requestedNumber != null && playerBoards.includes(requestedNumber);
+    const boardNumber = requestedNumber == null
       ? playerBoards.find(number => hasWinningPattern(number, match.calledNumbers || []))
-      : playerBoards.includes(Number(requestedBoardNumber)) &&
-        hasWinningPattern(Number(requestedBoardNumber), match.calledNumbers || [])
-        ? Number(requestedBoardNumber)
+      : ownsRequestedBoard && hasWinningPattern(requestedNumber, match.calledNumbers || [])
+        ? requestedNumber
         : null;
     if (!boardNumber) {
-      rejection = "Your cartela has not completed a winning pattern.";
+      if (ownsRequestedBoard) {
+        // The entry fee was already settled at game start: its 80% prize
+        // contribution stays in match.prizePool; the house's 20% is unchanged.
+        if (playerBoards.length > 1) {
+          player.boardNumbers = playerBoards.filter(number => number !== requestedNumber);
+          match.forfeitedBoards = match.forfeitedBoards || {};
+          match.forfeitedBoards[playerId] = match.forfeitedBoards[playerId] || {};
+          match.forfeitedBoards[playerId][String(requestedNumber)] = {
+            forfeitedAt: now,
+            reason: "invalid-bingo-claim"
+          };
+        } else {
+          match.forfeitedPlayers = match.forfeitedPlayers || {};
+          match.forfeitedPlayers[playerId] = {
+            forfeitedAt: now,
+            boardNumber: requestedNumber,
+            reason: "invalid-bingo-claim"
+          };
+          delete match.players[playerId];
+        }
+        rejection = "Invalid BINGO claim. The cartela has been forfeited.";
+        return match;
+      }
+      rejection = "That cartela is not active for you.";
       return;
     }
 
@@ -459,6 +483,7 @@ async function getMatchState(telegramId) {
 
   return {
     joined: Boolean(player),
+    forfeited: Boolean(match?.forfeitedPlayers?.[playerId]),
     pendingWinnerResult,
     wallet: null,
     availableBoards,
