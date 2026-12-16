@@ -224,8 +224,21 @@
     }
   }
 
+  function getDisplayedPrizePool() {
+    const match = state?.match;
+    if (!match) return 0;
+    if (["playing", "claiming", "completed"].includes(match.status)) {
+      return Number(match.prizePool || 0);
+    }
+    const enteredCartelas = (match.players || []).reduce(
+      (total, player) => total + (player.boardNumbers || []).length,
+      0
+    );
+    return enteredCartelas * 8;
+  }
+
   function renderPrizePool() {
-    const amount = Number(state?.match?.prizePool || 0).toLocaleString("en-US") + " Br";
+    const amount = getDisplayedPrizePool().toLocaleString("en-US") + " Br";
     const pickerPool = $("playPickerPrizePool");
     const roomPool = $("playRoomPrizePool");
     if (pickerPool) pickerPool.textContent = amount;
@@ -497,7 +510,7 @@
       : state.match.status === "playing" ? "Playing"
       : (state.match.status === "completed" || state.match.status === "claiming") ? "Finished" : "Waiting";
     if (info[3]) info[3].textContent = String(state.match.calledNumbers?.length || 0);
-    if (info[4]) info[4].textContent = Number(state.match.prizePool || 0).toLocaleString("en-US") + " Br";
+    if (info[4]) info[4].textContent = getDisplayedPrizePool().toLocaleString("en-US") + " Br";
 
     const current = Number(state.match.currentCall || 0);
     const currentCall = document.querySelector(".current-call-panel strong");
