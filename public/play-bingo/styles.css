@@ -15,7 +15,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .play-bingo-balance{min-width:0;min-height:54px;padding:7px 3px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .play-bingo-balance span{color:#b6a7d2;font-size:9px;font-weight:800;letter-spacing:.7px}
 .play-bingo-balance strong{color:#fff;font-size:clamp(11px,3vw,15px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}
-.play-bingo-picker .board-choices{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:0}
+.play-bingo-picker .board-choices{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:0}
 .play-bingo-picker .board-choice{min-width:0;aspect-ratio:1;padding:0;border:1px solid #ffffff20;border-radius:9px;background:#211536;color:#f0f2fa;font-size:clamp(11px,3.5vw,19px);font-weight:800;display:grid;place-items:center}
 .play-bingo-picker .board-choice:active{transform:scale(.96)}
 .play-bingo-picker .board-choice.selected{background:#f2c34b;color:#21152f;border-color:#ffe18a;box-shadow:0 0 0 2px #f2c34b35}
@@ -27,7 +27,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .preview-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:25px}
 .preview-heading strong{font-size:12px}
 .preview-heading span{color:#aa9bbf;font-size:9px;text-align:right}
-@media(max-width:390px){body.play-bingo-body{padding-left:3px;padding-right:3px}.play-bingo-theme.app{padding-left:8px;padding-right:8px}.play-bingo-picker .board-choices{gap:5px}.selection-bottom{gap:8px;margin-top:24px}.selection-board-preview{width:min(100%,130px);min-height:80px;gap:2.5px;padding:4.5px 3.5px}}
+@media(max-width:390px){body.play-bingo-body{padding-left:3px;padding-right:3px}.play-bingo-theme.app{padding-left:8px;padding-right:8px}.play-bingo-picker .board-choices{gap:3px}.selection-bottom{gap:8px;margin-top:24px}.selection-board-preview{width:min(100%,130px);min-height:80px;gap:2.5px;padding:4.5px 3.5px}}
 
 .selection-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
 .selection-actions button{min-height:42px;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;background:#8b5cf6;color:#fff;font-size:13px;font-weight:900}
