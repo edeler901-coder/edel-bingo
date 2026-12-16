@@ -18,7 +18,11 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .play-bingo-picker .board-choices{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:0}
 .play-bingo-picker .board-choice{min-width:0;aspect-ratio:1;padding:0;border:1px solid #ffffff20;border-radius:9px;background:#211536;color:#f0f2fa;font-size:clamp(11px,3.5vw,19px);font-weight:800;display:grid;place-items:center}
 .play-bingo-picker .board-choice:active{transform:scale(.96)}
-.play-bingo-picker .board-choice.selected{background:#f2c34b;color:#21152f;border-color:#ffe18a;box-shadow:0 0 0 2px #f2c34b35}
+.play-bingo-picker .board-choice.selected{background:#A65D78;color:#fff;border-color:#D58AA3;box-shadow:0 0 0 2px #A65D7835}
+.play-bingo-picker .board-choice.taken,
+.additional-board-choice.taken{background:#D69B45;color:#21152F;border-color:#F0C477;opacity:1;cursor:not-allowed}
+.play-bingo-picker .board-choice:disabled:not(.taken),
+.additional-board-choice:disabled:not(.taken){opacity:.45;cursor:not-allowed}
 .selection-bottom{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center;margin:28px 0 0}
 .selection-board-preview{width:min(100%,130px);justify-self:center;min-width:0;min-height:130px;container-type:inline-size;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:stretch;gap:2.5px;padding:4.5px 3.5px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff18;box-shadow:0 6px 16px #0004}
 .board-preview-cell{min-width:0;aspect-ratio:1;display:grid;place-items:center;color:#eee5fa;font-size:clamp(10px,5cqi,16px);font-weight:700;line-height:1;border-radius:6px;background:#2b2040;border:1px solid #ffffff16}
@@ -382,15 +386,10 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 .additional-board-choice:active{transform:scale(.96)}
 .additional-board-choice.selected{
-  background:#f2c34b;
-  color:#21152f;
-  border-color:#ffe18a;
-  box-shadow:0 0 0 2px #f2c34b35;
-}
-.additional-board-choice:disabled,
-.additional-board-choice.already-added{
-  opacity:.35;
-  cursor:not-allowed;
+  background:#A65D78;
+  color:#fff;
+  border-color:#D58AA3;
+  box-shadow:0 0 0 2px #A65D7835;
 }
 .additional-board-bottom{
   display:grid;
@@ -563,15 +562,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .winner-popup-marked-note{margin:10px 0 16px;color:#d8d0e2;font-size:10px;font-weight:600;line-height:1.4}
 
 
-/* Taken cartelas use warm amber for every player; available choices keep their existing appearance. */
-.play-bingo-picker .board-choice.already-added,
-.additional-board-choice.already-added{
-  background:#D69B45!important;
-  border-color:#F0C477!important;
-  color:#21152F!important;
-  opacity:1!important;
-  cursor:not-allowed;
-}
+
 
 
 /* Game-room bottom navigation: reposition existing controls without changing their actions. */
