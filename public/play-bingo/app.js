@@ -35,6 +35,8 @@
   let selectedBoardNumber = null;
   let selectedAdditionalBoards = new Set();
   let loading = false;
+  let reloadAfterCurrentLoad = false;
+  let stateLoadRevision = 0;
   let pollCount = 0;
   const markedByBoard = new Map();
   let markedMatchId = null;
@@ -587,10 +589,15 @@
   }
 
   async function loadState() {
-    if (loading) return;
+    if (loading) {
+      reloadAfterCurrentLoad = true;
+      return;
+    }
     loading = true;
+    const requestRevision = stateLoadRevision;
     try {
       const serverState = await request("/state");
+      if (requestRevision !== stateLoadRevision) return;
       if (serverState.joined && serverState.match) {
         state = serverState;
         saveJoinedSession(state);
@@ -626,6 +633,7 @@
         }
       }
     } catch (error) {
+      if (requestRevision !== stateLoadRevision) return;
       showMessage(error.message);
       if (state?.joined) {
         renderRoom();
@@ -643,6 +651,10 @@
       }
     } finally {
       loading = false;
+      if (reloadAfterCurrentLoad) {
+        reloadAfterCurrentLoad = false;
+        void loadState();
+      }
     }
   }
 
@@ -845,6 +857,7 @@
     if (button) button.disabled = true;
     try {
       await request("/continue", { method: "POST", body: "{}" });
+      stateLoadRevision += 1;
       winnerPopupDismissedMatchId = state?.pendingWinnerResult?.matchId || state?.match?.matchId || null;
       $("winnerPopup").hidden = true;
       clearJoinedSession();
@@ -853,6 +866,8 @@
       markedMatchId = null;
       renderedPlayerCardsKey = null;
       selectedBoardNumber = null;
+      stopAvailabilityStream();
+      setPickerVisible();
       await loadState();
     } catch (error) {
       showMessage(error.message);
