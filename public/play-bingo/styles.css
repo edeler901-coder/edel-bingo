@@ -720,6 +720,9 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 .winner-popup-letters,
 .winner-popup-grid{
+  width:min(100%,220px);
+  margin-left:auto;
+  margin-right:auto;
   grid-template-columns:repeat(5,minmax(0,1fr));
   gap:3px;
 }
