@@ -247,7 +247,7 @@
       showMessage("Insufficient balance. You need at least 10 Br before selecting a cartela.");
     } else if (busy && !state?.joined) {
       showMessage("A match is already running. Please wait for the next match.");
-
+    }
   }
 
   function ballLetter(number) {
