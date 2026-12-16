@@ -365,7 +365,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .additional-board-choices{
   display:grid;
   grid-template-columns:repeat(10,minmax(0,1fr));
-  gap:6px;
+  gap:3px;
 }
 .additional-board-choice{
   min-width:0;
