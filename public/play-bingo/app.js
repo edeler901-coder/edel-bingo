@@ -579,7 +579,10 @@
           renderRoom();
         }
       } else {
-        const savedSession = serverState.pendingWinnerResult ? null : readJoinedSession();
+        if (serverState.forfeited) clearJoinedSession();
+        const savedSession = (serverState.forfeited || serverState.pendingWinnerResult)
+          ? null
+          : readJoinedSession();
         if (savedSession) {
           state = savedSession;
           stopAvailabilityStream();
