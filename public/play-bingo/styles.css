@@ -792,3 +792,45 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   .winner-popup-card{height:calc(100dvh - 20px);padding-top:12px}
   .winner-popup-trophy{font-size:40px}
 }
+
+
+/* Individual removal control for additional Play Bingo cartelas (101–200). */
+.app.game-active .player-card-area.has-removable-board {
+  position: relative;
+}
+.app.game-active .player-card-area.has-removable-board .cartela-remove-button {
+  position: absolute;
+  z-index: 5;
+  top: 5px;
+  right: 5px;
+  width: calc((100% - 12px) / 5);
+  aspect-ratio: 1 / 1.12;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffb0b8;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #ff5968 0%, #d7193f 58%, #991b35 100%);
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: clamp(24px, 7vw, 38px);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 2px #650d20;
+  box-shadow: 0 3px 9px #0008, inset 0 1px 0 #ffffff55;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.app.game-active .player-card-area.has-removable-board .player-card-grid {
+  padding-top: calc((100% - 12px) / 5 / 1.12 + 5px);
+}
+.app.game-active .player-card-area.has-removable-board .cartela-remove-button:active {
+  transform: scale(.94);
+  filter: brightness(.9);
+}
+.app.game-active .player-card-area.has-removable-board .cartela-remove-button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
