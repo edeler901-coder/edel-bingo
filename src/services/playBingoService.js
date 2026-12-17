@@ -404,6 +404,15 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
             reason: "invalid-bingo-claim"
           };
           delete match.players[playerId];
+          if (Object.keys(match.players || {}).length === 0) {
+            // No active players remain: stop number calling and let the
+            // existing controller settle any unclaimed prize pool and reset.
+            match.status = "completed";
+            match.completedAt = now;
+            match.resetAt = now;
+            match.nextCallAt = null;
+            match.claimBatchEndsAt = null;
+          }
         }
         rejection = "Invalid BINGO claim. The cartela has been forfeited.";
         return match;
