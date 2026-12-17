@@ -318,6 +318,7 @@
       matchId: state?.match?.matchId || null,
       canMark,
       canClaim,
+      canRemoveBoards: canAddBoards() && (boards || []).length > 1,
       boards: (boards || []).map(board => [board.boardNumber, board.rows])
     });
     const hasMultipleCartelas = (boards || []).length > 1;
@@ -332,6 +333,18 @@
       const area = document.createElement("section");
       area.className = "player-card-area";
       area.dataset.boardNumber = String(board.boardNumber);
+      const canRemoveThisBoard = Number(board.boardNumber) >= 101 &&
+        Number(board.boardNumber) <= 200 && (boards || []).length > 1 && canAddBoards();
+      if (canRemoveThisBoard) {
+        area.classList.add("has-removable-board");
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "cartela-remove-button";
+        removeButton.textContent = "×";
+        removeButton.dataset.boardNumber = String(board.boardNumber);
+        removeButton.setAttribute("aria-label", "Remove cartela " + board.boardNumber);
+        area.appendChild(removeButton);
+      }
 
       const letters = document.createElement("div");
       letters.className = "bingo-letters player-letters";
@@ -863,7 +876,31 @@
   confirmBoardButton.addEventListener("click", confirmJoin);
   $("refreshBoardButton").addEventListener("click", loadState);
   $("refreshGameBtn").addEventListener("click", loadState);
-  $("playerCardsContainer").addEventListener("click", event => {
+  $("playerCardsContainer").addEventListener("click", async event => {
+    const removeButton = event.target.closest(".cartela-remove-button");
+    if (removeButton) {
+      if (removeButton.disabled) return;
+      const boardNumber = Number(removeButton.dataset.boardNumber);
+      removeButton.disabled = true;
+      try {
+        state = await request("/remove-board", {
+          method: "POST",
+          body: JSON.stringify({ boardNumber })
+        });
+        markedByBoard.delete(boardNumber);
+        persistMarks();
+        saveJoinedSession(state);
+        updateWallet(state.wallet);
+        renderedPlayerCardsKey = null;
+        renderRoom();
+        showMessage("Cartela " + boardNumber + " removed. Your other cartelas remain reserved.");
+      } catch (error) {
+        removeButton.disabled = false;
+        showMessage(error.message);
+        await loadState();
+      }
+      return;
+    }
     const button = event.target.closest(".cartela-bingo-button");
     if (!button || button.disabled) return;
     claimBingo(button.dataset.boardNumber);
