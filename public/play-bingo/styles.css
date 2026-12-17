@@ -824,7 +824,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   -webkit-tap-highlight-color: transparent;
 }
 .app.game-active .player-card-area.has-removable-board .player-card-grid {
-  padding-top: calc((100% - 12px) / 5 / 1.12 + 5px);
+  padding-top: 0;
 }
 .app.game-active .player-card-area.has-removable-board .cartela-remove-button:active {
   transform: scale(.94);
