@@ -12,6 +12,13 @@ function clone(value) {
 
 const db = {
   ref(path) {
+    if (path.startsWith("players/")) {
+      return {
+        async once() {
+          return { val: () => null };
+        }
+      };
+    }
     assert.equal(path, "playBingoEngine/currentMatch");
     return {
       async once() {
@@ -195,6 +202,33 @@ test("two valid players can both claim during the result window", async () => {
   assert.equal(second.telegramId, "player-2");
   assert.deepEqual(currentMatch.winners.map(winner => winner.telegramId), ["player-1", "player-2"]);
   assert.equal(currentMatch.status, "completed");
+});
+
+test("the match completes immediately when the final player is eliminated by an invalid claim", async () => {
+  await getBoard(1);
+  currentMatch = {
+    matchId: "all-eliminated",
+    status: "playing",
+    players: {
+      "player-1": { telegramId: "player-1", displayName: "Player One", boardNumbers: [1] },
+      "player-2": { telegramId: "player-2", displayName: "Player Two", boardNumbers: [2] }
+    },
+    calledNumbers: [],
+    numberPool: [3, 4, 5],
+    prizePool: 100,
+    winners: [],
+    nextCallAt: Date.now() + 4000
+  };
+
+  await assert.rejects(claimBingo("player-1", 1), /cartela has been forfeited/);
+  assert.equal(currentMatch.status, "playing");
+  assert.deepEqual(Object.keys(currentMatch.players), ["player-2"]);
+
+  await assert.rejects(claimBingo("player-2", 2), /cartela has been forfeited/);
+  assert.equal(currentMatch.status, "completed");
+  assert.deepEqual(Object.keys(currentMatch.players), []);
+  assert.equal(currentMatch.nextCallAt, null);
+  assert.equal(currentMatch.resetAt <= Date.now(), true);
 });
 
 test("a disconnected player remains in an active match", async () => {
