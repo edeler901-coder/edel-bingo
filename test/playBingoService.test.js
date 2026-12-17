@@ -45,6 +45,7 @@ require.cache[configPath] = configModule;
 const {
   joinMatch,
   addBoard,
+  removeBoard,
   leaveMatch,
   getBoard,
   hasWinningPattern,
@@ -209,4 +210,44 @@ test("a disconnected player remains in an active match", async () => {
 
   await assert.rejects(leaveMatch("player-1"), /stays in the active match/);
   assert.ok(currentMatch.players["player-1"]);
+});
+
+
+test("removeBoard releases only the selected additional cartela before the game starts", async () => {
+  await joinMatch("player-1", "Player One", [1]);
+  await addBoard("player-1", 101);
+  await addBoard("player-1", 102);
+
+  const updated = await removeBoard("player-1", 101);
+
+  assert.deepEqual(updated.players["player-1"].boardNumbers, [1, 102]);
+  assert.equal(updated.status, "waiting");
+});
+
+test("removeBoard cannot remove the player's final cartela", async () => {
+  await joinMatch("player-1", "Player One", [101]);
+
+  await assert.rejects(
+    removeBoard("player-1", 101),
+    /Keep at least one cartela/
+  );
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [101]);
+});
+
+test("removeBoard only accepts owned additional cartelas 101–200", async () => {
+  await joinMatch("player-1", "Player One", [1]);
+  await addBoard("player-1", 101);
+
+  await assert.rejects(removeBoard("player-1", 1), /101–200/);
+  await assert.rejects(removeBoard("player-1", 102), /not currently held/);
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 101]);
+});
+
+test("removeBoard is locked after the countdown ends or play starts", async () => {
+  await joinMatch("player-1", "Player One", [1]);
+  await addBoard("player-1", 101);
+  currentMatch.status = "playing";
+
+  await assert.rejects(removeBoard("player-1", 101), /game has started/);
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 101]);
 });
