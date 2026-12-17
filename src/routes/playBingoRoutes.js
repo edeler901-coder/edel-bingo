@@ -8,6 +8,7 @@ const {
   joinMatch,
   addBoard,
   addBoards,
+  removeBoard,
   claimBingo,
   leaveMatch
 } = require("../services/playBingoService");
@@ -166,6 +167,17 @@ router.post("/add-board", async (req, res) => {
     const before = await getMatchState(req.telegramUser.id);
     await checkBalance(req.telegramUser.id, (before.playerBoards || []).length + boardNumbers.length);
     await addBoards(req.telegramUser.id, boardNumbers);
+    const state = await getMatchState(req.telegramUser.id);
+    state.wallet = await getWallet(req.telegramUser.id);
+    return res.json({ success: true, ...state });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+router.post("/remove-board", async (req, res) => {
+  try {
+    await removeBoard(req.telegramUser.id, req.body?.boardNumber);
     const state = await getMatchState(req.telegramUser.id);
     state.wallet = await getWallet(req.telegramUser.id);
     return res.json({ success: true, ...state });
