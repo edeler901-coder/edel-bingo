@@ -280,8 +280,8 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   cursor:pointer;
 }
 .app.game-active .player-cell:disabled { opacity:1; cursor:default; }
-.app.game-active .player-cell.marked { background:#A65D78; color:#fff; }
-.spectator-bingo-cell.is-called { background:#A65D78; color:#fff; }
+.app.game-active .player-cell.marked { background:#20b26b; color:#fff; }
+.spectator-bingo-cell.is-called { background:#20b26b; color:#fff; }
 .spectator-bingo-cell.is-player-marked { outline:2px solid #ffffff; outline-offset:-3px; }
 .app.game-active .player-cell.free { background:#20bf69; color:#fff; font-family:Georgia,serif; font-size:clamp(17px,5vw,28px); font-weight:700; }
 .app.game-active .player-board-caption {
@@ -557,7 +557,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .winner-popup-letters{margin-bottom:4px}
 .winner-popup-letter{display:grid;place-items:center;color:#f2c34b;font-weight:900;font-size:14px}
 .winner-popup-cell{display:grid;place-items:center;aspect-ratio:1;min-width:0;border-radius:7px;background:#ffffff12;color:#fff;font-size:clamp(11px,3.2vw,15px);font-weight:800}
-.winner-popup-cell.is-marked{background:#A65D78;color:#fff}
+.winner-popup-cell.is-marked{background:#176b4b;color:#fff}
 .winner-popup-cell.is-winning-line{background:#f2c34b;color:#21152f;box-shadow:0 0 0 1px #fff5}
 .winner-popup-marked-note{margin:10px 0 16px;color:#d8d0e2;font-size:10px;font-weight:600;line-height:1.4}
 
@@ -767,7 +767,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   font-weight:700;
 }
 .winner-popup-cell.is-marked{
-  background:#A65D78;
+  background:#20b26b;
   color:#fff;
 }
 .winner-popup-cell.is-winning-line{
