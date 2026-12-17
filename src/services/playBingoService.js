@@ -249,6 +249,60 @@ async function addBoard(telegramId, boardNumber) {
   return addBoards(telegramId, [boardNumber]);
 }
 
+async function removeBoard(telegramId, requestedBoardNumber) {
+  const playerId = String(telegramId);
+  const boardNumber = Number(requestedBoardNumber);
+  if (!playerId || !Number.isInteger(boardNumber) || boardNumber < 101 || boardNumber > TOTAL_BOARDS) {
+    throw new Error("Only additional cartelas 101–200 can be removed this way.");
+  }
+
+  const ref = db.ref(MATCH_PATH);
+  const initialSnapshot = await ref.once("value");
+  const initialMatch = initialSnapshot.val();
+  if (!initialMatch?.players?.[playerId]) {
+    throw new Error("You are not in the current match.");
+  }
+
+  let rejection = null;
+  const result = await ref.transaction(currentMatch => {
+    rejection = null;
+    const now = Date.now();
+    const match = currentMatch || initialMatch;
+    const player = match?.players?.[playerId];
+    if (!player) {
+      rejection = "You are not in the current match.";
+      return;
+    }
+    if (match.status === "countdown" && Number(match.countdownEndsAt || 0) <= now) {
+      rejection = "The countdown has ended. Cartelas are locked while the game starts.";
+      return;
+    }
+    if (match.status !== "waiting" && match.status !== "countdown") {
+      rejection = "The game has started. Cartelas are locked until it finishes.";
+      return;
+    }
+
+    player.boardNumbers = Array.isArray(player.boardNumbers) ? player.boardNumbers.map(Number) : [];
+    if (player.boardNumbers.length <= 1) {
+      rejection = "Keep at least one cartela. Use Leave Game to leave with a single cartela.";
+      return;
+    }
+    if (!player.boardNumbers.includes(boardNumber)) {
+      rejection = "That cartela is not currently held by you.";
+      return;
+    }
+
+    player.boardNumbers = player.boardNumbers.filter(number => number !== boardNumber);
+    player.connected = true;
+    return match;
+  });
+
+  if (!result.committed || rejection) {
+    throw new Error(rejection || "Could not remove that cartela.");
+  }
+  return result.snapshot.val();
+}
+
 function hasWinningPattern(boardNumber, calledNumbers) {
   const card = boardCache?.[Number(boardNumber)]?.card;
   if (!card) return false;
@@ -528,6 +582,7 @@ module.exports = {
   joinMatch,
   addBoard,
   addBoards,
+  removeBoard,
   claimBingo,
   leaveMatch,
   hasFourCorners,
