@@ -837,7 +837,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 
 /* Agreed 75-number grid palette — colors only; geometry and behavior unchanged. */
 .app.game-active .called-board {
-  background: #000000;
+  background: #444444;
 }
 .app.game-active .bingo-letters span:nth-child(1) { background: #FFB800; color: #000000; }
 .app.game-active .bingo-letters span:nth-child(2) { background: #00E676; color: #000000; }
