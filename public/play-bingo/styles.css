@@ -834,3 +834,27 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   opacity: .55;
   cursor: wait;
 }
+
+
+/* Agreed 75-number grid palette — colors only; geometry and behavior unchanged. */
+.app.game-active .called-board {
+  background: #000000;
+}
+.app.game-active .bingo-letters span:nth-child(1) { background: #FFB800; color: #000000; }
+.app.game-active .bingo-letters span:nth-child(2) { background: #00E676; color: #000000; }
+.app.game-active .bingo-letters span:nth-child(3) { background: #00B0FF; color: #000000; }
+.app.game-active .bingo-letters span:nth-child(4) { background: #FF3D71; color: #000000; }
+.app.game-active .bingo-letters span:nth-child(5) { background: #B388FF; color: #000000; }
+.app.game-active .called-number {
+  background: #1A1A1A;
+  color: #8A8A8E;
+}
+.app.game-active .called-number.called {
+  background: #C6FF00;
+  color: #000000;
+}
+.app.game-active .called-number.called.current {
+  background: #FF2D95;
+  color: #000000;
+  box-shadow: 0 0 0 1px #000000, 0 0 0 3px #FF2D95;
+}
