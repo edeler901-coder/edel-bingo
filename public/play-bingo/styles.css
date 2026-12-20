@@ -564,7 +564,6 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 
 
 
-
 /* Game-room bottom navigation: reposition existing controls without changing their actions. */
 .app.game-active {
   display:flex;
@@ -846,8 +845,8 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active .bingo-letters span:nth-child(4) { background: #FF3D71; color: #000000; }
 .app.game-active .bingo-letters span:nth-child(5) { background: #B388FF; color: #000000; }
 .app.game-active .called-number {
-  background: #1A1A1A;
-  color: #8A8A8E;
+  background: #888888;
+  color: #FFFFFF;
 }
 .app.game-active .called-number.called {
   background: #C6FF00;
