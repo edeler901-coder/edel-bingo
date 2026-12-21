@@ -152,10 +152,11 @@ async function advanceMatch() {
     Number(liveMatch.prizePool || 0) > 0 &&
     liveMatch.prizePoolAwardedToHouse !== true;
 
+  // A completed match must always be cleared after any unclaimed pool
+  // has been settled. Do not depend on resetAt: older/stuck records may lack it.
   const resetDue =
     liveMatch.status === "completed" &&
-    Number(liveMatch.resetAt || 0) > 0 &&
-    Number(liveMatch.resetAt) <= now;
+    !noWinnerSettlementDue;
 
   if (noWinnerSettlementDue) {
     await settleUnclaimedPrizePool(liveMatch);
@@ -256,8 +257,8 @@ async function advanceMatch() {
     }
 
     if (match.status === "completed") {
-      const resetAt = Number(match.resetAt || 0);
-      if (resetAt > 0 && resetAt <= transactionNow) return null;
+      // Completion itself is authoritative; resetAt is not required.
+      return null;
     }
   });
 
