@@ -105,10 +105,3 @@ module.exports = {
   getEligibleSimulators,
   addSimulatorsToMatch
 };
-module.exports = {
-  SIMULATOR_BOARDS_PER_MATCH,
-  SIMULATOR_ENTRY_FEE,
-  isSimulatorWindowOpen,
-  getEligibleSimulators,
-  addSimulatorsToMatch
-};
