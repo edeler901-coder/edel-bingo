@@ -544,6 +544,9 @@
         const name = document.createElement("span");
         name.textContent = player.displayName || player.username || "Player";
         chip.appendChild(name);
+        const boards = document.createElement("span");
+        boards.textContent = (player.boardNumbers || []).map(number => "#" + number).join(", ");
+        chip.appendChild(boards);
         if (player.isSimulator === true) {
           const tag = document.createElement("span");
           tag.className = "sim-tag";
