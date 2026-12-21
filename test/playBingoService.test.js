@@ -187,28 +187,33 @@ test("server recognizes horizontal, vertical, diagonal, and four-corner wins", (
   assert.equal(hasWinningPattern(1, [board.B[0], board.I[1]]), false);
 });
 
-test("two valid players can both claim during the result window", async () => {
+test("one valid claim automatically includes every player who won on the same called number", async () => {
+  const board = await getBoard(1);
+  const letters = ["B", "I", "N", "G", "O"];
+  const winningCalls = letters.map(letter => board.card[letter][2]).filter(value => Number(value) !== 0);
   currentMatch = {
-    matchId: "shared-winners",
+    matchId: "shared-call-winners",
     status: "playing",
     players: {
       "player-1": { telegramId: "player-1", displayName: "Player One", boardNumbers: [1] },
-      "player-2": { telegramId: "player-2", displayName: "Player Two", boardNumbers: [2] }
+      "player-2": { telegramId: "player-2", displayName: "Player Two", boardNumbers: [1] }
     },
-    calledNumbers: Array.from({ length: 75 }, (_, index) => index + 1),
+    calledNumbers: winningCalls,
     winners: [],
     winner: null,
     resetAt: null,
     nextCallAt: Date.now() + 4000
   };
 
-  const first = await claimBingo("player-1");
-  const second = await claimBingo("player-2");
+  const first = await claimBingo("player-1", 1);
 
   assert.equal(first.telegramId, "player-1");
-  assert.equal(second.telegramId, "player-2");
   assert.deepEqual(currentMatch.winners.map(winner => winner.telegramId), ["player-1", "player-2"]);
-  assert.equal(currentMatch.status, "completed");
+  assert.equal(currentMatch.winners[1].autoIncluded, true);
+  assert.equal(currentMatch.winners[0].winningCallNumber, winningCalls[winningCalls.length - 1]);
+  assert.equal(currentMatch.winners[1].winningCallNumber, winningCalls[winningCalls.length - 1]);
+  assert.equal(currentMatch.status, "claiming");
+  await assert.rejects(claimBingo("player-2", 1), /already been recorded/);
 });
 
 test("the match completes immediately when the final player is eliminated by an invalid claim", async () => {
