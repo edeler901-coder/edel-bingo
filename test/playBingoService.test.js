@@ -12,6 +12,13 @@ function clone(value) {
 
 const db = {
   ref(path) {
+    if (path === "simulators") {
+      return {
+        async once() {
+          return { val: () => ({}) };
+        }
+      };
+    }
     if (path.startsWith("players/")) {
       return {
         async once() {
