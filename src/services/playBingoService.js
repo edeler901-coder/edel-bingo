@@ -9,7 +9,7 @@ const {
 } = require("./playBingoSimulators");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
-const TOTAL_BOARDS = 200;
+const TOTAL_BOARDS = 300;
 const TOTAL_NUMBERS = 75;
 const COUNTDOWN_MS = 30000;
 const CALL_INTERVAL_MS = 4000;
@@ -237,8 +237,8 @@ async function addBoards(telegramId, requestedBoardNumbers) {
   const boardNumbers = [...new Set((Array.isArray(requestedBoardNumbers) ? requestedBoardNumbers : [requestedBoardNumbers]).map(Number))];
 
   if (!playerId || !boardNumbers.length || boardNumbers.length > 10 ||
-      boardNumbers.some(number => !Number.isInteger(number) || number < 101 || number > TOTAL_BOARDS)) {
-    throw new Error("Select between 1 and 10 valid additional cartelas (101–200).");
+      boardNumbers.some(number => !Number.isInteger(number) || number < 151 || number > TOTAL_BOARDS)) {
+    throw new Error("Select between 1 and 10 valid additional cartelas (151–300).");
   }
 
   const ref = db.ref(MATCH_PATH);
@@ -304,8 +304,8 @@ async function addBoard(telegramId, boardNumber) {
 async function removeBoard(telegramId, requestedBoardNumber) {
   const playerId = String(telegramId);
   const boardNumber = Number(requestedBoardNumber);
-  if (!playerId || !Number.isInteger(boardNumber) || boardNumber < 101 || boardNumber > TOTAL_BOARDS) {
-    throw new Error("Only additional cartelas 101–200 can be removed this way.");
+  if (!playerId || !Number.isInteger(boardNumber) || boardNumber < 151 || boardNumber > TOTAL_BOARDS) {
+    throw new Error("Only additional cartelas 151–300 can be removed this way.");
   }
 
   const ref = db.ref(MATCH_PATH);
