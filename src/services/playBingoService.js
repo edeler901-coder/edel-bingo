@@ -379,6 +379,45 @@ function hasWinningPattern(boardNumber, calledNumbers) {
   return lines.some(line => line.every(isMarked));
 }
 
+function getWinningCompletion(boardNumber, calledNumbers) {
+  const card = boardCache?.[Number(boardNumber)]?.card;
+  if (!card) return null;
+  const calls = (calledNumbers || []).map(Number);
+  const callIndexes = new Map(calls.map((number, index) => [number, index]));
+  const letters = ["B", "I", "N", "G", "O"];
+  const lines = [];
+
+  for (let row = 0; row < 5; row++) {
+    lines.push(letters.map(letter => card[letter][row]));
+  }
+  for (const letter of letters) lines.push(card[letter]);
+  lines.push(
+    Array.from({ length: 5 }, (_, index) => card[letters[index]][index]),
+    Array.from({ length: 5 }, (_, index) => card[letters[index]][4 - index]),
+    [card.B[0], card.O[0], card.B[4], card.O[4]]
+  );
+
+  let earliestIndex = Infinity;
+  for (const line of lines) {
+    let completionIndex = -1;
+    let complete = true;
+    for (const value of line) {
+      const number = Number(value);
+      if (number === 0) continue;
+      const index = callIndexes.get(number);
+      if (index === undefined) {
+        complete = false;
+        break;
+      }
+      completionIndex = Math.max(completionIndex, index);
+    }
+    if (complete) earliestIndex = Math.min(earliestIndex, completionIndex);
+  }
+
+  if (!Number.isFinite(earliestIndex) || earliestIndex < 0) return null;
+  return { callIndex: earliestIndex, callNumber: calls[earliestIndex] };
+}
+
 function hasFourCorners(boardNumber, calledNumbers) {
   const card = boardCache?.[Number(boardNumber)]?.card;
   if (!card) return false;
@@ -475,16 +514,50 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
       return;
     }
 
-    winningRecord = {
-      telegramId: playerId,
-      displayName: player.displayName || player.username || "Player",
-      ...(player.isSimulator === true ? { isSimulator: true, username: player.username || player.displayName || playerId } : {}),
-      ...(phoneLast4 ? { phoneLast4 } : {}),
-      boardNumber: Number(boardNumber),
-      card: boardCache[Number(boardNumber)].rows,
-      claimedAt: now
-    };
-    match.winners = [...existingWinners, winningRecord];
+    const claimantCompletion = getWinningCompletion(boardNumber, match.calledNumbers || []);
+    if (!claimantCompletion) {
+      rejection = "That cartela is not active for you.";
+      return;
+    }
+
+    // A claim automatically includes every active player whose earliest
+    // winning cartela completed on this exact called number. Players who
+    // completed on an earlier or later call are not added to this winner group.
+    const addedWinners = [];
+    for (const [candidateId, candidate] of Object.entries(match.players || {})) {
+      if (existingWinners.some(winner => String(winner.telegramId) === String(candidateId))) continue;
+      let candidateBoard = null;
+      let candidateCompletion = null;
+      for (const candidateBoardNumber of (candidate.boardNumbers || []).map(Number)) {
+        const completion = getWinningCompletion(candidateBoardNumber, match.calledNumbers || []);
+        if (completion && (!candidateCompletion || completion.callIndex < candidateCompletion.callIndex)) {
+          candidateBoard = candidateBoardNumber;
+          candidateCompletion = completion;
+        }
+      }
+      if (!candidateCompletion || candidateCompletion.callIndex !== claimantCompletion.callIndex) continue;
+
+      const record = {
+        telegramId: String(candidateId),
+        displayName: candidate.displayName || candidate.username || "Player",
+        ...(candidate.isSimulator === true ? { isSimulator: true, username: candidate.username || candidate.displayName || String(candidateId) } : {}),
+        ...(String(candidateId) === playerId && phoneLast4 ? { phoneLast4 } : {}),
+        boardNumber: Number(candidateBoard),
+        card: boardCache[Number(candidateBoard)].rows,
+        winningCallNumber: claimantCompletion.callNumber,
+        winningCallIndex: claimantCompletion.callIndex,
+        claimedAt: now,
+        ...(String(candidateId) === playerId ? {} : { autoIncluded: true })
+      };
+      addedWinners.push(record);
+      if (String(candidateId) === playerId) winningRecord = record;
+    }
+
+    if (!winningRecord) {
+      rejection = "BINGO could not be confirmed.";
+      return;
+    }
+    match.winners = [...existingWinners, ...addedWinners];
     match.winner = match.winners[0];
     if (match.status === "playing") {
       match.status = "claiming";
