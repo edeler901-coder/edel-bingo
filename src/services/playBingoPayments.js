@@ -7,7 +7,7 @@ const HOUSE_LEDGER_PATH = "playBingoEngine/houseLedger";
 
 function getParticipantWalletPath(playerId, participant) {
   if (participant?.isSimulator === true) {
-    if (!/^SIM\\d{3}$/.test(String(playerId))) throw new Error("Invalid Play Bingo simulator account ID.");
+    if (!/^SIM\d{3}$/.test(String(playerId))) throw new Error("Invalid Play Bingo simulator account ID.");
     return "simulators/" + String(playerId);
   }
   return "players/" + String(playerId);
