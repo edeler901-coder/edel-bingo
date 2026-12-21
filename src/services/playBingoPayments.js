@@ -72,7 +72,7 @@ async function collectMatchFees(matchSnapshot) {
     if (!initialAccount || (player.isSimulator === true && (initialAccount.isSimulator !== true || initialAccount.accountType !== "simulator"))) {
       rejection = "Player wallet not found or simulator account is invalid.";
       console.warn("[Play Bingo fees] wallet lookup failed:", playerId, {
-        walletPath: "players/" + playerId,
+        walletPath,
         snapshotExists: walletSnapshot.exists()
       });
       continue;
