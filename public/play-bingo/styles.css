@@ -162,6 +162,25 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   background:#20b26b;
   color:#fff;
 }
+.app.game-active .play-bingo-auto-toggle {
+  display:block;
+  width:100%;
+  min-height:42px;
+  margin:7px 0 0;
+  padding:9px 12px;
+  border:1px solid #777987;
+  border-radius:11px;
+  background:#343640;
+  color:#fff;
+  font-size:14px;
+  font-weight:900;
+  letter-spacing:.5px;
+}
+.app.game-active .play-bingo-auto-toggle[aria-pressed="true"] {
+  border-color:#20b26b;
+  background:#126b46;
+  color:#fff;
+}
 .app.game-active .left-game-column { min-width:0; }
 .app.game-active .recent-calls-panel {
   margin:0 0 3px;
