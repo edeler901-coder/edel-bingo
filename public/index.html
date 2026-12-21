@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#160d2b">
   <title>Play Bingo | Bingo Champions</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="play-bingo/styles.css?v=20261221-room-cards1-info-cards1">
+  <link rel="stylesheet" href="play-bingo/styles.css?v=20261221-winner-tiles1">
   <style>
     .claim-status{margin:0 0 10px;padding:10px 12px;border:1px solid #ffffff26;border-radius:10px;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;line-height:1.4;text-align:center;overflow-wrap:anywhere}
     .claim-status[data-status="pending"]{border-color:#f2c34b;color:#ffe18a}
@@ -104,7 +104,7 @@
         <div class="winner-popup-card" role="dialog" aria-modal="true" aria-labelledby="winnerPopupTitle">
           <div class="winner-popup-trophy" aria-hidden="true">🏆</div>
           <p class="winner-popup-eyebrow" id="winnerPopupTitle">MATCH WINNER</p>
-          <h2 id="winnerPopupMessage"></h2>
+          <div id="winnerPopupMessage" class="winner-popup-winner-list" aria-label="Match winners"></div>
           <div id="winnerPopupBoardLabel" class="winner-popup-board-label"></div>
           <div id="winnerPopupLetters" class="winner-popup-letters"></div>
           <div id="winnerPopupGrid" class="winner-popup-grid"></div>
@@ -114,6 +114,6 @@
       </div>
     </main>
   </div>
-  <script src="play-bingo/app.js?v=20261221-winner-star1"></script>
+  <script src="play-bingo/app.js?v=20261221-winner-tiles1"></script>
 </body>
 </html>
