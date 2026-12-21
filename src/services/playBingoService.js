@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const { db } = require("../config/firebase");
 const { ensureBoardCatalog } = require("./boardCatalog");
-const { addSimulatorsToMatch, isSimulatorWindowOpen } = require("./playBingoSimulators");
+const { addSimulatorsToMatch, isSimulatorWindowOpen, getEligibleSimulators } = require("./playBingoSimulators");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_BOARDS = 200;
@@ -21,6 +21,7 @@ function shuffleNumbers() {
 
 let boardCache = null;
 let boardCachePromise = null;
+let lastInsufficientSimulatorReadAt = 0;
 
 async function loadBoardCache() {
   if (boardCache) return boardCache;
@@ -97,9 +98,14 @@ function usedBoardNumbers(match, exceptPlayerId = null) {
 
 async function startSimulatorMatchIfIdle(now = Date.now()) {
   if (!isSimulatorWindowOpen(now)) return false;
+  if (now - lastInsufficientSimulatorReadAt < 30000) return false;
   const accountsSnapshot = await db.ref("simulators").once("value");
   const accounts = accountsSnapshot.val() || {};
-  if (Object.keys(accounts).length < 30) return false;
+  if (getEligibleSimulators(accounts).length < 30) {
+    lastInsufficientSimulatorReadAt = now;
+    return false;
+  }
+  lastInsufficientSimulatorReadAt = 0;
 
   const ref = db.ref(MATCH_PATH);
   const result = await ref.transaction(current => {
