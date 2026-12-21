@@ -39,6 +39,10 @@
   let stateLoadRevision = 0;
   let pollCount = 0;
   const markedByBoard = new Map();
+  const autoPlayPreferenceKey = "playBingoAuto:" + telegramUserId;
+  let autoPlayEnabled = false;
+  try { autoPlayEnabled = localStorage.getItem(autoPlayPreferenceKey) === "on"; } catch {}
+  let autoClaimAttemptedKey = null;
   let markedMatchId = null;
   let renderedPlayerCardsKey = null;
   let winnerPopupDismissedMatchId = null;
@@ -429,6 +433,74 @@
     });
   }
 
+  function updateAutoPlayButton() {
+    const button = $("playBingoAutoToggle");
+    if (!button) return;
+    button.textContent = autoPlayEnabled ? "AUTO: ON" : "AUTO: OFF";
+    button.setAttribute("aria-pressed", autoPlayEnabled ? "true" : "false");
+    button.classList.toggle("is-on", autoPlayEnabled);
+  }
+
+  function hasClientWinningPattern(board, calledNumbers) {
+    const rows = board?.rows;
+    if (!Array.isArray(rows) || rows.length !== 5) return false;
+    const called = new Set((calledNumbers || []).map(Number));
+    const marked = value => Number(value) === 0 || called.has(Number(value));
+    const lines = [];
+    for (let row = 0; row < 5; row++) lines.push(rows[row] || []);
+    for (let col = 0; col < 5; col++) {
+      lines.push(Array.from({ length: 5 }, (_, row) => rows[row]?.[col]));
+    }
+    lines.push(
+      Array.from({ length: 5 }, (_, index) => rows[index]?.[index]),
+      Array.from({ length: 5 }, (_, index) => rows[index]?.[4 - index]),
+      [rows[0]?.[0], rows[0]?.[4], rows[4]?.[0], rows[4]?.[4]]
+    );
+    return lines.some(line => (line.length === 5 || line.length === 4) && line.every(marked));
+  }
+
+  function processAutoPlay(boards, calledNumbers) {
+    if (!autoPlayEnabled || !state?.joined || state.match?.status !== "playing") return;
+    const called = new Set((calledNumbers || []).map(Number));
+    let marksChanged = false;
+    for (const board of boards) {
+      const boardNumber = Number(board.boardNumber);
+      const marked = markedByBoard.get(boardNumber) || new Set();
+      for (const row of board.rows || []) {
+        for (const value of row || []) {
+          const number = Number(value);
+          if (number > 0 && called.has(number) && !marked.has(number)) {
+            marked.add(number);
+            marksChanged = true;
+          }
+        }
+      }
+      markedByBoard.set(boardNumber, marked);
+    }
+    if (marksChanged) {
+      persistMarks();
+      document.querySelectorAll(".player-card-area").forEach(area => {
+        const board = boards.find(item => Number(item.boardNumber) === Number(area.dataset.boardNumber));
+        if (!board) return;
+        const marked = markedByBoard.get(Number(board.boardNumber)) || new Set();
+        area.querySelectorAll(".player-cell").forEach(cell => {
+          cell.classList.toggle("marked", marked.has(Number(cell.textContent)) || cell.classList.contains("free"));
+        });
+      });
+    }
+
+    const matchId = String(state.match.matchId || "");
+    for (const board of boards) {
+      if (!hasClientWinningPattern(board, calledNumbers)) continue;
+      const attemptKey = matchId + ":" + Number(board.boardNumber);
+      if (autoClaimAttemptedKey === attemptKey || claimInFlight) continue;
+      autoClaimAttemptedKey = attemptKey;
+      console.info("[Play Bingo auto] winning pattern detected", { boardNumber: Number(board.boardNumber) });
+      void claimBingo(board.boardNumber);
+      break;
+    }
+  }
+
   function canAddBoards() {
     if (!state?.match) return false;
     if (state.match.status === "waiting") return true;
@@ -560,6 +632,10 @@
       state.match.status === "playing",
       state.match.status === "playing" || state.match.status === "claiming"
     );
+    updateAutoPlayButton();
+    if (autoPlayEnabled && state.match.status === "playing") {
+      processAutoPlay(state.playerBoards || [], state.match.calledNumbers || []);
+    }
 
     const bingoButton = $("bingoBtn");
     bingoButton.hidden = true;
@@ -907,6 +983,16 @@
     const button = event.target.closest(".cartela-bingo-button");
     if (!button || button.disabled) return;
     claimBingo(button.dataset.boardNumber);
+  });
+  $("playBingoAutoToggle")?.addEventListener("click", () => {
+    autoPlayEnabled = !autoPlayEnabled;
+    try {
+      localStorage.setItem(autoPlayPreferenceKey, autoPlayEnabled ? "on" : "off");
+    } catch {}
+    updateAutoPlayButton();
+    if (autoPlayEnabled && state?.match?.status === "playing") {
+      processAutoPlay(state.playerBoards || [], state.match.calledNumbers || []);
+    }
   });
   $("leaveGameBtn").addEventListener("click", leaveGame);
   async function continueAfterWinner() {
