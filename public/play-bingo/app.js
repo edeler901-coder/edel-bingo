@@ -843,13 +843,19 @@
     }
     confirmAdditionalButton.disabled = true;
     try {
-      state = await request("/add-board", {
+      const result = await request("/add-board", {
         method: "POST",
         body: JSON.stringify({ boardNumbers })
       });
+      state = result;
       saveJoinedSession(state);
       updateWallet(state.wallet);
       renderRoom();
+      const added = (result.addedBoardNumbers || []).join(", ");
+      const skipped = (result.skippedBoardNumbers || []).join(", ");
+      if (skipped) {
+        showMessage("Added cartelas " + added + ". Skipped already-reserved cartelas: " + skipped + ".");
+      }
     } catch (error) {
       additionalPreview.textContent = error.message;
       confirmAdditionalButton.disabled = false;
