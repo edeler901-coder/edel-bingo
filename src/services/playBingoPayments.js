@@ -29,23 +29,27 @@ async function checkBalance(telegramId, cartelaCount = 1) {
   return wallet;
 }
 
-async function recordHouseReceipt(matchId, receiptKey, amount) {
-  const value = Number(Number(amount || 0).toFixed(2));
-  if (!matchId || !receiptKey || value <= 0) return;
+async function recordHouseReceipts(matchId, receipts) {
+  const entries = (receipts || [])
+    .map(item => [String(item.receiptKey || ""), Number(Number(item.amount || 0).toFixed(2))])
+    .filter(([key, amount]) => key && amount > 0);
+  if (!matchId || !entries.length) return;
   const result = await db.ref(HOUSE_LEDGER_PATH).transaction(ledger => {
     ledger = ledger || {};
     ledger.total = Number(ledger.total || 0);
     ledger.matches = ledger.matches || {};
     const match = ledger.matches[matchId] || { receipts: {}, total: 0 };
     match.receipts = match.receipts || {};
-    if (Object.prototype.hasOwnProperty.call(match.receipts, receiptKey)) return ledger;
-    match.receipts[receiptKey] = value;
-    match.total = Number((Number(match.total || 0) + value).toFixed(2));
-    ledger.total = Number((ledger.total + value).toFixed(2));
+    for (const [receiptKey, amount] of entries) {
+      if (Object.prototype.hasOwnProperty.call(match.receipts, receiptKey)) continue;
+      match.receipts[receiptKey] = amount;
+      match.total = Number((Number(match.total || 0) + amount).toFixed(2));
+      ledger.total = Number((ledger.total + amount).toFixed(2));
+    }
     ledger.matches[matchId] = match;
     return ledger;
   });
-  if (!result.committed) throw new Error("Play Bingo house receipt could not be recorded.");
+  if (!result.committed) throw new Error("Play Bingo house receipts could not be recorded.");
 }
 
 async function collectMatchFees(matchSnapshot) {
@@ -132,11 +136,12 @@ async function collectMatchFees(matchSnapshot) {
     settled.push({ playerId, payment });
   }
 
-  for (const item of settled) {
-    if (item.payment?.houseFee > 0) {
-      await recordHouseReceipt(matchId, "entry-fee-" + item.playerId, item.payment.houseFee);
-    }
-  }
+  await recordHouseReceipts(matchId, settled
+    .filter(item => item.payment?.houseFee > 0)
+    .map(item => ({
+      receiptKey: "entry-fee-" + item.playerId,
+      amount: item.payment.houseFee
+    })));
 
   const matchRef = db.ref(MATCH_PATH);
   const matchSnapshotBeforeTransaction = await matchRef.once("value");
