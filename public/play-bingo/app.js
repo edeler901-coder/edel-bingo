@@ -794,6 +794,7 @@
   }
 
   function renderAdditionalChoices() {
+    renderPrizePool();
     renderChoices(
       additionalChoices,
       151,
