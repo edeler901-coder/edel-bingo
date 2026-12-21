@@ -27,7 +27,7 @@ router.get("/availability-stream", (req, res) => {
     const players = Object.values(match?.players || {});
     const used = new Set();
     players.forEach(player => (player.boardNumbers || []).forEach(number => used.add(Number(number))));
-    const availableBoards = Array.from({ length: 200 }, (_, index) => ({
+    const availableBoards = Array.from({ length: 300 }, (_, index) => ({
       boardNumber: index + 1,
       available: !used.has(index + 1)
     }));
@@ -131,7 +131,7 @@ router.get("/boards/:start-:end", async (req, res) => {
     const start = Number(req.params.start);
     const end = Number(req.params.end);
     if (!Number.isInteger(start) || !Number.isInteger(end) ||
-        start < 1 || end > 200 || end < start || end - start > 99) {
+        start < 1 || end > 300 || end < start || end - start > 149) {
       return res.status(400).json({ success: false, error: "Invalid cartela range." });
     }
     const state = await getMatchState(req.telegramUser.id);
@@ -194,7 +194,7 @@ router.post("/claim", async (req, res) => {
   console.info("[PB_CLAIM] authenticated request", { claimId, boardNumber });
 
   try {
-    if (!Number.isInteger(boardNumber) || boardNumber < 1 || boardNumber > 200) {
+    if (!Number.isInteger(boardNumber) || boardNumber < 1 || boardNumber > 300) {
       throw new Error("Invalid cartela number in BINGO claim.");
     }
     const winner = await claimBingo(req.telegramUser.id, boardNumber);
