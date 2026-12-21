@@ -71,11 +71,12 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 .app.game-active .game-info-bar > div,
 .app.game-active .game-info-bar > button {
   min-width: 0;
-  min-height: 34px;
+  min-height: 42px;
   padding: 7px 4px;
-  border: 1px solid #ffffff20;
+  border: 1px solid #ffffff2e;
   border-radius: 12px;
-  background: #ffffff0d;
+  background: linear-gradient(145deg,#302047 0%,#211632 100%);
+  box-shadow: 0 3px 9px #0005, inset 0 1px 0 #ffffff12;
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -86,10 +87,11 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 .app.game-active .game-info-bar > div span,
 .app.game-active .game-info-bar > button span {
-  color: #b6a7d2;
+  color: #c9b9e5;
   font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .7px;
+  font-weight: 900;
+  letter-spacing: .65px;
+  line-height: 1;
 }
 .app.game-active .game-info-bar strong,
 .app.game-active .game-info-bar > button strong {
@@ -101,7 +103,34 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
-.app.game-active .game-info-bar > button { cursor:pointer; }
+.app.game-active .game-info-bar > div:nth-child(5) strong {
+  color: #ffd76a;
+}
+.app.game-active .game-info-bar > button {
+  cursor: pointer;
+  border-color: #ffd76a66;
+}
+.app.game-active .game-info-bar > button strong {
+  color: #ffd76a;
+}
+@media(max-width:360px) {
+  .app.game-active .game-info-bar { gap: 5px; }
+  .app.game-active .game-info-bar > div,
+  .app.game-active .game-info-bar > button {
+    min-height: 40px;
+    padding: 6px 2px;
+    border-radius: 10px;
+  }
+  .app.game-active .game-info-bar > div span,
+  .app.game-active .game-info-bar > button span {
+    font-size: 8px;
+    letter-spacing: .4px;
+  }
+  .app.game-active .game-info-bar strong,
+  .app.game-active .game-info-bar > button strong {
+    font-size: 11px;
+  }
+}
 .app.game-active #liveGameScreen { width:100%; }
 .app.game-active .live-game-layout {
   display:grid;
