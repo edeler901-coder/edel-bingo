@@ -1,6 +1,12 @@
 const { db, admin } = require("../config/firebase");
 const { collectMatchFees, settleMatchWinners, settleUnclaimedPrizePool } = require("../services/playBingoPayments");
-const { claimBingo, getBoard, hasWinningPattern } = require("../services/playBingoService");
+const {
+  claimBingo,
+  getBoard,
+  hasWinningPattern,
+  startSimulatorMatchIfIdle,
+  activateDueSimulatorSelections
+} = require("../services/playBingoService");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
@@ -8,6 +14,7 @@ const CALL_INTERVAL_MS = 4000;
 const NO_WINNER_DISPLAY_MS = 0;
 let stopping = false;
 let lastReadDiagnosticAt = 0;
+let lastSettlementScanAt = 0;
 
 async function settleQueuedMatches() {
   const snapshot = await db.ref("playBingoEngine/settlements").once("value");
@@ -34,6 +41,11 @@ async function settleQueuedMatches() {
 function nextPollDelay(match, now = Date.now()) {
   if (!match) return 5000;
   if (match.status === "waiting") return 2000;
+  if (match.status === "countdown" && Array.isArray(match.simulatorSelectionPlan) &&
+      match.simulatorSelectionPlan.length) {
+    const nextSelectionAt = Math.min(...match.simulatorSelectionPlan.map(item => Number(item.selectionAt || 0)).filter(Boolean));
+    if (nextSelectionAt) return Math.max(25, Math.min(Number(match.countdownEndsAt || nextSelectionAt), nextSelectionAt) - now);
+  }
 
   const claimDeadline = match.status === "claiming"
     ? Number(match.claimBatchEndsAt || match.completedAt || Date.now())
@@ -83,14 +95,28 @@ async function submitSimulatorClaims(match) {
 }
 
 async function advanceMatch() {
-  await settleQueuedMatches();
+  const nowForMaintenance = Date.now();
+  if (nowForMaintenance - lastSettlementScanAt >= 30000) {
+    lastSettlementScanAt = nowForMaintenance;
+    await settleQueuedMatches();
+  }
   const ref = db.ref(MATCH_PATH);
 
   // Read the live match first. An aborted RTDB transaction is not a reliable
   // way to inspect the current value, so diagnostics use this real snapshot.
   const liveSnapshot = await ref.once("value");
-  const liveMatch = liveSnapshot.val();
+  let liveMatch = liveSnapshot.val();
   const now = Date.now();
+
+  if (!liveMatch) {
+    const started = await startSimulatorMatchIfIdle(now);
+    if (started) console.log("Play Bingo controller: autonomous simulator match opened.");
+    return started ? 1000 : nextPollDelay(null, now);
+  }
+
+  if (Array.isArray(liveMatch.simulatorSelectionPlan) && liveMatch.simulatorSelectionPlan.some(item => Number(item.selectionAt || 0) <= now)) {
+    liveMatch = await activateDueSimulatorSelections(liveMatch.matchId, now) || liveMatch;
+  }
 
   if (now - lastReadDiagnosticAt >= 15000) {
     lastReadDiagnosticAt = now;
@@ -102,8 +128,6 @@ async function advanceMatch() {
       serverNow: now
     });
   }
-
-  if (!liveMatch) return nextPollDelay(null, now);
 
   const countdownDue =
     liveMatch.status === "countdown" &&
@@ -156,7 +180,7 @@ async function advanceMatch() {
       match.prizePoolPaid = Number(match.prizePool || 0);
       match.status = "completed";
       match.completedAt = Date.now();
-      match.resetAt = null;
+      match.resetAt = match.simulatorsOnly === true ? Date.now() + 15000 : null;
       match.nextCallAt = null;
       return match;
     });
@@ -221,7 +245,7 @@ async function advanceMatch() {
       if (match.calledNumbers.length >= TOTAL_NUMBERS) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + NO_WINNER_DISPLAY_MS;
+        match.resetAt = transactionNow + (match.simulatorsOnly === true ? 15000 : NO_WINNER_DISPLAY_MS);
         match.nextCallAt = null;
       }
       return match;
@@ -254,6 +278,8 @@ async function advanceMatch() {
   }
   if (!match) {
     console.log("Play Bingo controller: match reset");
+    const started = await startSimulatorMatchIfIdle(Date.now());
+    if (started) console.log("Play Bingo controller: next autonomous simulator match opened.");
   } else if (match.status === "playing" && match.currentCall) {
     console.log("Play Bingo controller: number called", match.currentCall, "match:", match.matchId);
   } else if (match.status === "playing") {
