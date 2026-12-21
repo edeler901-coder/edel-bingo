@@ -76,25 +76,35 @@ function addSimulatorsToMatch(match, accounts, now = Date.now()) {
 
   const count = SIMULATOR_MIN_PER_MATCH +
     crypto.randomInt(Math.min(SIMULATOR_MAX_PER_MATCH, maxCount) - SIMULATOR_MIN_PER_MATCH + 1);
-  for (const simulator of eligible.slice(0, count)) {
-    const boardNumbers = availableBoards.splice(0, SIMULATOR_BOARDS_PER_MATCH);
-    players[simulator.id] = {
-      telegramId: simulator.id,
+  const selectionEndsAt = now + 25000;
+  match.simulatorSelectionPlan = shuffle(eligible.slice(0, count)).map((simulator, index) => {
+    const bucket = Math.floor(index * 5 / count);
+    return {
+      id: simulator.id,
       displayName: simulator.displayName,
       username: simulator.username,
-      isSimulator: true,
-      accountType: "simulator",
-      boardNumbers,
-      joinedAt: now,
-      connected: true
+      boardNumbers: availableBoards.splice(0, SIMULATOR_BOARDS_PER_MATCH),
+      selectionAt: now + bucket * 5000 + crypto.randomInt(0, 4501)
     };
-  }
+  }).sort((a, b) => a.selectionAt - b.selectionAt);
 
   match.simulatorsInitialized = true;
   match.simulatorsJoinedAt = now;
+  match.simulatorSelectionEndsAt = selectionEndsAt;
+  match.status = "countdown";
+  match.countdownStartedAt = now;
+  match.countdownEndsAt = selectionEndsAt;
+  match.simulatorsOnly = !Object.values(players).some(player => player?.isSimulator !== true);
   return { added: count, match };
 }
 
+module.exports = {
+  SIMULATOR_BOARDS_PER_MATCH,
+  SIMULATOR_ENTRY_FEE,
+  isSimulatorWindowOpen,
+  getEligibleSimulators,
+  addSimulatorsToMatch
+};
 module.exports = {
   SIMULATOR_BOARDS_PER_MATCH,
   SIMULATOR_ENTRY_FEE,
