@@ -492,7 +492,7 @@
 
     $("winnerPopupTitle").textContent = currentWinner ? "YOU WON!" : "MATCH WINNER";
     message.textContent = winners.map(item =>
-      (item.displayName || item.username || "Player")
+      (item.displayName || item.username || "Player") + (item.phoneLast4 ? " · •••• " + item.phoneLast4 : "") + " · Cartela " + item.boardNumber
     ).join("  •  ");
     $("winnerPopupBoardLabel").textContent = "WINNING BOARD #" + winner.boardNumber;
     const grid = $("winnerPopupGrid");
