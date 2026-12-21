@@ -89,7 +89,54 @@ function usedBoardNumbers(match, exceptPlayerId = null) {
     if (playerId === exceptPlayerId) continue;
     for (const value of player.boardNumbers || []) used.add(Number(value));
   }
+  for (const pending of match?.simulatorSelectionPlan || []) {
+    for (const value of pending.boardNumbers || []) used.add(Number(value));
+  }
   return used;
+}
+
+async function startSimulatorMatchIfIdle(now = Date.now()) {
+  if (!isSimulatorWindowOpen(now)) return false;
+  const accountsSnapshot = await db.ref("simulators").once("value");
+  const accounts = accountsSnapshot.val() || {};
+  if (Object.keys(accounts).length < 30) return false;
+
+  const ref = db.ref(MATCH_PATH);
+  const result = await ref.transaction(current => {
+    if (current) return current;
+    const match = createMatch(now);
+    const selection = addSimulatorsToMatch(match, accounts, now);
+    return selection.added >= 30 ? selection.match : null;
+  });
+  return Boolean(result.committed && result.snapshot.val());
+}
+
+async function activateDueSimulatorSelections(matchId, now = Date.now()) {
+  const ref = db.ref(MATCH_PATH);
+  const result = await ref.transaction(match => {
+    if (!match || match.matchId !== matchId || !Array.isArray(match.simulatorSelectionPlan)) return match;
+    const due = match.simulatorSelectionPlan.filter(item => Number(item.selectionAt || 0) <= now);
+    if (!due.length) return match;
+    match.players = match.players || {};
+    for (const item of due) {
+      if (match.players[item.id]) continue;
+      match.players[item.id] = {
+        telegramId: item.id,
+        displayName: item.displayName,
+        username: item.username,
+        isSimulator: true,
+        accountType: "simulator",
+        boardNumbers: item.boardNumbers,
+        joinedAt: Number(item.selectionAt || now),
+        connected: true
+      };
+    }
+    const dueIds = new Set(due.map(item => item.id));
+    match.simulatorSelectionPlan = match.simulatorSelectionPlan.filter(item => !dueIds.has(item.id));
+    match.simulatorsSelectedCount = Object.keys(match.players).filter(id => match.players[id]?.isSimulator === true).length;
+    return match;
+  });
+  return result.snapshot.val();
 }
 
 async function joinMatch(telegramId, displayName, requestedBoards) {
@@ -164,6 +211,7 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
       if (!player.boardNumbers.includes(number)) player.boardNumbers.push(number);
     }
     match.players[playerId] = player;
+    if (match.simulatorsOnly === true) match.simulatorsOnly = false;
 
     if (match.status === "waiting" && isSimulatorWindowOpen(now)) {
       addSimulatorsToMatch(match, simulatorAccounts, now);
@@ -602,6 +650,8 @@ function getBoardAvailability(match, start, end) {
 module.exports = {
   getBoard,
   getBoardAvailability,
+  startSimulatorMatchIfIdle,
+  activateDueSimulatorSelections,
   getMatchState,
   continueAfterWinner,
   joinMatch,
