@@ -662,7 +662,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 
 
-/* 101–200 cartela picker: use the entire phone viewport while open. */
+/* 151–300 cartela picker: use the entire phone viewport while open. */
 .app.game-active:has(.additional-board-picker:not([hidden])) {
   padding: 0;
   min-height: 100dvh;
@@ -812,7 +812,7 @@ body.play-bingo-body{margin:0;padding:0;background:radial-gradient(ellipse at to
 }
 
 
-/* Individual removal control for additional Play Bingo cartelas (101–200). */
+/* Individual removal control for additional Play Bingo cartelas (151–300). */
 .app.game-active .player-card-area.has-removable-board {
   position: relative;
 }
