@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const {
   isSimulatorWindowOpen,
   getEligibleSimulators,
-  addSimulatorsToMatch
+  addSimulatorsToMatch,
+  activateDueSimulatorSelections
 } = require("../src/services/playBingoSimulators");
 
 function timestampAtAddis(hour, minute) {
@@ -39,7 +40,7 @@ test("only verified simulator accounts with two-cartela funds are eligible", () 
   assert.equal(getEligibleSimulators(accounts).length, 30);
 });
 
-test("a waiting match schedules 30–40 Sims to select two unique boards within 25 seconds", () => {
+test("Sims select two unique cartelas at random times within the 25-second window", () => {
   const match = { status: "waiting", players: { "human-1": { boardNumbers: [1] } } };
   const startedAt = timestampAtAddis(15, 0);
   const result = addSimulatorsToMatch(match, simulatorAccounts(), startedAt);
@@ -47,16 +48,25 @@ test("a waiting match schedules 30–40 Sims to select two unique boards within 
   assert.ok(result.added >= 30 && result.added <= 40);
   assert.equal(plan.length, result.added);
   assert.ok(plan.every(item =>
-    /^SIM\d{3}$/.test(item.id) && item.boardNumbers.length === 2 &&
-    item.boardNumbers[0] !== item.boardNumbers[1] &&
-    item.selectionAt >= startedAt && item.selectionAt < startedAt + 25000
+    /^SIM\d{3}$/.test(item.id) &&
+    item.selectionAt >= startedAt && item.selectionAt < startedAt + 25000 &&
+    !Object.prototype.hasOwnProperty.call(item, "boardNumbers")
   ));
-  const allBoards = [1, ...plan.flatMap(item => item.boardNumbers)];
+  assert.ok(new Set(plan.map(item => Math.floor((item.selectionAt - startedAt) / 5000))).size >= 3);
+  const firstDue = Math.min(...plan.map(item => item.selectionAt));
+  const early = activateDueSimulatorSelections(result.match, firstDue - 1);
+  assert.equal(early.activated, 0);
+  const activated = activateDueSimulatorSelections(result.match, startedAt + 25000);
+  const simulators = Object.entries(activated.match.players).filter(([, player]) => player.isSimulator === true);
+  assert.equal(activated.activated, result.added);
+  assert.equal(simulators.length, result.added);
+  assert.ok(simulators.every(([id, player]) =>
+    /^SIM\d{3}$/.test(id) && player.boardNumbers.length === 2 &&
+    player.boardNumbers[0] !== player.boardNumbers[1]
+  ));
+  const allBoards = Object.values(activated.match.players).flatMap(player => player.boardNumbers);
   assert.equal(new Set(allBoards).size, allBoards.length);
-  assert.equal(result.match.simulatorsInitialized, true);
-  assert.equal(result.match.status, "countdown");
-  assert.equal(result.match.countdownEndsAt, startedAt + 25000);
-  assert.equal(result.match.simulatorsOnly, false);
+  assert.equal(activated.match.simulatorsOnly, false);
 });
 
 test("simulators do not join outside the window or join a match twice", () => {
