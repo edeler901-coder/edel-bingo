@@ -238,6 +238,7 @@ async function settleUnclaimedPrizePool(matchSnapshot) {
     if (winnersExist) return match;
     match.prizePoolAwardedToHouse = true;
     match.prizePoolAwardedToHouseAt = match.prizePoolAwardedToHouseAt || Date.now();
+    match.resetAt = Date.now();
     return match;
   });
   const latest = result.snapshot.val();
