@@ -36,7 +36,9 @@ router.get("/availability-stream", (req, res) => {
       status: match.status || "waiting",
       playerCount: players.length,
       players: players.map(player => ({
-        displayName: player.displayName || "Player",
+        displayName: player.displayName || player.username || "Player",
+        username: player.username || null,
+        isSimulator: player.isSimulator === true,
         boardNumbers: player.boardNumbers || []
       })),
       countdownEndsAt: match.countdownEndsAt || null,
