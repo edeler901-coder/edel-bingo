@@ -264,7 +264,7 @@
     renderChoices(
       boardChoices,
       1,
-      100,
+      150,
       selectedBoardNumber,
       number => !getAvailability(number),
       number => !busy && canAffordFirst,
@@ -339,8 +339,8 @@
       const area = document.createElement("section");
       area.className = "player-card-area";
       area.dataset.boardNumber = String(board.boardNumber);
-      const canRemoveThisBoard = Number(board.boardNumber) >= 101 &&
-        Number(board.boardNumber) <= 200 && (boards || []).length > 1 && canAddBoards();
+      const canRemoveThisBoard = Number(board.boardNumber) >= 151 &&
+        Number(board.boardNumber) <= 300 && (boards || []).length > 1 && canAddBoards();
       if (canRemoveThisBoard) {
         area.classList.add("has-removable-board");
         const removeButton = document.createElement("button");
@@ -788,8 +788,8 @@
   function renderAdditionalChoices() {
     renderChoices(
       additionalChoices,
-      101,
-      200,
+      151,
+      300,
       selectedAdditionalBoards,
       number => !getAvailability(number),
       number => (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
@@ -872,7 +872,7 @@
 
   async function claimBingo(boardNumber) {
     const number = Number(boardNumber);
-    if (!Number.isInteger(number) || number < 1 || number > 200) {
+    if (!Number.isInteger(number) || number < 1 || number > 300) {
       setClaimStatus("BINGO could not be sent: invalid cartela number.", "error");
       return;
     }
