@@ -72,10 +72,10 @@ test.beforeEach(() => {
 
 test("addBoard updates the same match atomically", async () => {
   const first = await joinMatch("player-1", "Player One", [1]);
-  const updated = await addBoard("player-1", 101);
+  const updated = await addBoard("player-1", 151);
 
   assert.equal(updated.matchId, first.matchId);
-  assert.deepEqual(updated.players["player-1"].boardNumbers, [1, 101]);
+  assert.deepEqual(updated.players["player-1"].boardNumbers, [1, 151]);
 });
 
 test("addBoard does not create or join a different match for a stale player", async () => {
@@ -88,7 +88,7 @@ test("addBoard does not create or join a different match for a stale player", as
   };
 
   await assert.rejects(
-    addBoard("player-from-old-match", 101),
+    addBoard("player-from-old-match", 151),
     /not in the current match/
   );
   assert.equal(currentMatch.matchId, "new-match");
@@ -111,7 +111,7 @@ test("players cannot add boards after number calling begins", async () => {
     nextCallAt: Date.now() + 4000
   };
 
-  await assert.rejects(addBoard("player-1", 101), /Cartelas are locked/);
+  await assert.rejects(addBoard("player-1", 151), /Cartelas are locked/);
   await assert.rejects(
     joinMatch("player-1", "Player One", [101]),
     /Cartelas are locked/
@@ -162,7 +162,7 @@ test("expired countdown locks board additions and leaving", async () => {
     numberPool: []
   };
 
-  await assert.rejects(addBoard("player-1", 101), /countdown has ended/);
+  await assert.rejects(addBoard("player-1", 151), /countdown has ended/);
   await assert.rejects(leaveMatch("player-2"), /countdown has ended/);
   assert.equal(currentMatch.status, "countdown");
   assert.equal(currentMatch.players["player-2"] !== undefined, true);
@@ -261,39 +261,39 @@ test("a disconnected player remains in an active match", async () => {
 
 test("removeBoard releases only the selected additional cartela before the game starts", async () => {
   await joinMatch("player-1", "Player One", [1]);
-  await addBoard("player-1", 101);
-  await addBoard("player-1", 102);
+  await addBoard("player-1", 151);
+  await addBoard("player-1", 152);
 
-  const updated = await removeBoard("player-1", 101);
+  const updated = await removeBoard("player-1", 151);
 
-  assert.deepEqual(updated.players["player-1"].boardNumbers, [1, 102]);
+  assert.deepEqual(updated.players["player-1"].boardNumbers, [1, 152]);
   assert.equal(updated.status, "waiting");
 });
 
 test("removeBoard cannot remove the player's final cartela", async () => {
-  await joinMatch("player-1", "Player One", [101]);
+  await joinMatch("player-1", "Player One", [151]);
 
   await assert.rejects(
-    removeBoard("player-1", 101),
+    removeBoard("player-1", 151),
     /Keep at least one cartela/
   );
-  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [101]);
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [151]);
 });
 
-test("removeBoard only accepts owned additional cartelas 101–200", async () => {
+test("removeBoard only accepts owned additional cartelas 151–300", async () => {
   await joinMatch("player-1", "Player One", [1]);
-  await addBoard("player-1", 101);
+  await addBoard("player-1", 151);
 
-  await assert.rejects(removeBoard("player-1", 1), /101–200/);
+  await assert.rejects(removeBoard("player-1", 1), /151–300/);
   await assert.rejects(removeBoard("player-1", 102), /not currently held/);
-  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 101]);
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 151]);
 });
 
 test("removeBoard is locked after the countdown ends or play starts", async () => {
   await joinMatch("player-1", "Player One", [1]);
-  await addBoard("player-1", 101);
+  await addBoard("player-1", 151);
   currentMatch.status = "playing";
 
-  await assert.rejects(removeBoard("player-1", 101), /game has started/);
-  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 101]);
+  await assert.rejects(removeBoard("player-1", 151), /game has started/);
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 151]);
 });
