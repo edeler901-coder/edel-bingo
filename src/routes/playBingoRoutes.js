@@ -7,7 +7,6 @@ const {
   continueAfterWinner,
   joinMatch,
   addBoard,
-  addBoards,
   addBoardsWithResult,
   removeBoard,
   claimBingo,
