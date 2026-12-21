@@ -39,19 +39,24 @@ test("only verified simulator accounts with two-cartela funds are eligible", () 
   assert.equal(getEligibleSimulators(accounts).length, 30);
 });
 
-test("a waiting match receives 30–40 unique simulators with two unique boards each", () => {
+test("a waiting match schedules 30–40 Sims to select two unique boards within 25 seconds", () => {
   const match = { status: "waiting", players: { "human-1": { boardNumbers: [1] } } };
-  const result = addSimulatorsToMatch(match, simulatorAccounts(), timestampAtAddis(15, 0));
-  const simulators = Object.entries(result.match.players).filter(([, player]) => player.isSimulator === true);
+  const startedAt = timestampAtAddis(15, 0);
+  const result = addSimulatorsToMatch(match, simulatorAccounts(), startedAt);
+  const plan = result.match.simulatorSelectionPlan || [];
   assert.ok(result.added >= 30 && result.added <= 40);
-  assert.equal(simulators.length, result.added);
-  assert.ok(simulators.every(([id, player]) =>
-    /^SIM\d{3}$/.test(id) && player.boardNumbers.length === 2 &&
-    player.boardNumbers[0] !== player.boardNumbers[1]
+  assert.equal(plan.length, result.added);
+  assert.ok(plan.every(item =>
+    /^SIM\d{3}$/.test(item.id) && item.boardNumbers.length === 2 &&
+    item.boardNumbers[0] !== item.boardNumbers[1] &&
+    item.selectionAt >= startedAt && item.selectionAt < startedAt + 25000
   ));
-  const allBoards = Object.values(result.match.players).flatMap(player => player.boardNumbers);
+  const allBoards = [1, ...plan.flatMap(item => item.boardNumbers)];
   assert.equal(new Set(allBoards).size, allBoards.length);
   assert.equal(result.match.simulatorsInitialized, true);
+  assert.equal(result.match.status, "countdown");
+  assert.equal(result.match.countdownEndsAt, startedAt + 25000);
+  assert.equal(result.match.simulatorsOnly, false);
 });
 
 test("simulators do not join outside the window or join a match twice", () => {
