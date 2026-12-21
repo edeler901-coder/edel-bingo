@@ -5,6 +5,14 @@ const HOUSE_RATE = 0.20;
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const HOUSE_LEDGER_PATH = "playBingoEngine/houseLedger";
 
+function getParticipantWalletPath(playerId, participant) {
+  if (participant?.isSimulator === true) {
+    if (!/^SIM\\d{3}$/.test(String(playerId))) throw new Error("Invalid Play Bingo simulator account ID.");
+    return "simulators/" + String(playerId);
+  }
+  return "players/" + String(playerId);
+}
+
 async function getWallet(telegramId) {
   const snapshot = await db.ref("players/" + String(telegramId)).once("value");
   const account = snapshot.val() || {};
@@ -55,13 +63,14 @@ async function collectMatchFees(matchSnapshot) {
     const total = ENTRY_FEE * boardCount;
     let payment = null;
     let rejection = null;
-    const walletRef = db.ref("players/" + playerId);
+    const walletPath = getParticipantWalletPath(playerId, player);
+    const walletRef = db.ref(walletPath);
     const walletSnapshot = await walletRef.once("value");
     const initialAccount = walletSnapshot.val();
     let usedInitialFallback = false;
 
-    if (!initialAccount) {
-      rejection = "Player wallet not found.";
+    if (!initialAccount || (player.isSimulator === true && (initialAccount.isSimulator !== true || initialAccount.accountType !== "simulator"))) {
+      rejection = "Player wallet not found or simulator account is invalid.";
       console.warn("[Play Bingo fees] wallet lookup failed:", playerId, {
         walletPath: "players/" + playerId,
         snapshotExists: walletSnapshot.exists()
@@ -178,11 +187,11 @@ async function settleMatchWinners(matchSnapshot) {
   for (let index = 0; index < winners.length; index++) {
     const playerId = String(winners[index].telegramId);
     const amount = Number((baseShare + (index === 0 ? remainder : 0)).toFixed(2));
-    const walletRef = db.ref("players/" + playerId);
+    const walletRef = db.ref(getParticipantWalletPath(playerId, winners[index]));
     const walletSnapshot = await walletRef.once("value");
     const initialAccount = walletSnapshot.val();
-    if (!initialAccount) {
-      throw new Error("Winner wallet not found for player " + playerId + "; payout was not applied.");
+    if (!initialAccount || (winners[index].isSimulator === true && (initialAccount.isSimulator !== true || initialAccount.accountType !== "simulator"))) {
+      throw new Error("Winner wallet not found or simulator account is invalid for player " + playerId + "; payout was not applied.");
     }
     let usedInitialFallback = false;
     const result = await walletRef.transaction(account => {
