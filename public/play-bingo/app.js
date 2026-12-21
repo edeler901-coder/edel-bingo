@@ -248,6 +248,8 @@
     const roomPool = $("playRoomPrizePool");
     if (pickerPool) pickerPool.textContent = amount;
     if (roomPool) roomPool.textContent = amount;
+    const pickerPlayers = $("playPickerPlayerCount");
+    if (pickerPlayers) pickerPlayers.textContent = String(state?.match?.playerCount || 0);
   }
 
   function renderMainPicker() {
@@ -490,7 +492,7 @@
 
     $("winnerPopupTitle").textContent = currentWinner ? "YOU WON!" : "MATCH WINNER";
     message.textContent = winners.map(item =>
-      item.displayName + (item.phoneLast4 ? " · •••• " + item.phoneLast4 : "") + " · Cartela " + item.boardNumber
+      (item.displayName || item.username || "Player") + (item.isSimulator === true ? " · SIM" : "") + (item.phoneLast4 ? " · •••• " + item.phoneLast4 : "") + " · Cartela " + item.boardNumber
     ).join("  •  ");
     $("winnerPopupBoardLabel").textContent = "WINNING BOARD #" + winner.boardNumber;
     const grid = $("winnerPopupGrid");
@@ -532,6 +534,25 @@
     if (!state?.match) return setPickerVisible();
     renderPrizePool();
     setRoomVisible();
+
+    const roster = $("playBingoPlayerRoster");
+    if (roster) {
+      roster.replaceChildren();
+      (state.match.players || []).forEach(player => {
+        const chip = document.createElement("span");
+        chip.className = "play-bingo-player-chip";
+        const name = document.createElement("span");
+        name.textContent = player.displayName || player.username || "Player";
+        chip.appendChild(name);
+        if (player.isSimulator === true) {
+          const tag = document.createElement("span");
+          tag.className = "sim-tag";
+          tag.textContent = "SIM";
+          chip.appendChild(tag);
+        }
+        roster.appendChild(chip);
+      });
+    }
 
     const matchIdDisplay = document.getElementById("playBingoDisplayMatchId");
     if (matchIdDisplay) matchIdDisplay.textContent = getDisplayMatchId(state.match.matchId);
