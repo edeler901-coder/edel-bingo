@@ -8,6 +8,7 @@ const {
   joinMatch,
   addBoard,
   addBoards,
+  addBoardsWithResult,
   removeBoard,
   claimBingo,
   leaveMatch
@@ -167,11 +168,22 @@ router.post("/add-board", async (req, res) => {
       ? req.body.boardNumbers
       : [req.body.boardNumber];
     const before = await getMatchState(req.telegramUser.id);
-    await checkBalance(req.telegramUser.id, (before.playerBoards || []).length + boardNumbers.length);
-    await addBoards(req.telegramUser.id, boardNumbers);
+    const uniqueBoards = [...new Set(boardNumbers.map(Number))];
+    const currentlyAvailableCount = uniqueBoards.filter(number =>
+      before.availableBoards?.find(item => Number(item.boardNumber) === number)?.available === true
+    ).length;
+    if (currentlyAvailableCount > 0) {
+      await checkBalance(req.telegramUser.id, (before.playerBoards || []).length + currentlyAvailableCount);
+    }
+    const added = await addBoardsWithResult(req.telegramUser.id, boardNumbers);
     const state = await getMatchState(req.telegramUser.id);
     state.wallet = await getWallet(req.telegramUser.id);
-    return res.json({ success: true, ...state });
+    return res.json({
+      success: true,
+      ...state,
+      addedBoardNumbers: added.addedBoards,
+      skippedBoardNumbers: added.skippedBoards
+    });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
   }
