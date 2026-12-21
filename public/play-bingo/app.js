@@ -569,9 +569,15 @@
     }
 
     $("winnerPopupTitle").textContent = currentWinner ? "YOU WON!" : "MATCH WINNER";
-    message.textContent = winners.map(item =>
-      (item.displayName || item.username || "Player") + (item.phoneLast4 ? " · •••• " + item.phoneLast4 : "") + " · Cartela " + item.boardNumber
-    ).join("  •  ");
+    message.replaceChildren();
+    winners.forEach(item => {
+      const tile = document.createElement("div");
+      tile.className = "winner-popup-winner-tile";
+      tile.textContent = (item.displayName || item.username || "Player") +
+        (item.phoneLast4 ? " · •••• " + item.phoneLast4 : "") +
+        " · Cartela " + item.boardNumber;
+      message.appendChild(tile);
+    });
     $("winnerPopupBoardLabel").textContent = "WINNING BOARD #" + winner.boardNumber;
     const grid = $("winnerPopupGrid");
     grid.replaceChildren();
