@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const { db } = require("../config/firebase");
 const { ensureBoardCatalog } = require("./boardCatalog");
+const { addSimulatorsToMatch, isSimulatorWindowOpen } = require("./playBingoSimulators");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_BOARDS = 200;
@@ -102,6 +103,12 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
     throw new Error("Select at least one valid cartela.");
   }
 
+  let simulatorAccounts = {};
+  if (isSimulatorWindowOpen()) {
+    const simulatorSnapshot = await db.ref("simulators").once("value");
+    simulatorAccounts = simulatorSnapshot.val() || {};
+  }
+
   let rejection = null;
   const ref = db.ref(MATCH_PATH);
   const result = await ref.transaction(currentValue => {
@@ -157,6 +164,10 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
       if (!player.boardNumbers.includes(number)) player.boardNumbers.push(number);
     }
     match.players[playerId] = player;
+
+    if (match.status === "waiting" && isSimulatorWindowOpen(now)) {
+      addSimulatorsToMatch(match, simulatorAccounts, now);
+    }
 
     if (match.status === "waiting" && playerCount(match) >= 2) {
       match.status = "countdown";
@@ -338,7 +349,9 @@ function hasFourCorners(boardNumber, calledNumbers) {
 async function claimBingo(telegramId, requestedBoardNumber = null) {
   const playerId = String(telegramId);
   await loadBoardCache();
-  const accountSnapshot = await db.ref("players/" + playerId).once("value");
+  const initialPlayer = (await db.ref(MATCH_PATH).once("value")).val()?.players?.[playerId];
+  const accountPath = initialPlayer?.isSimulator === true ? "simulators/" : "players/";
+  const accountSnapshot = await db.ref(accountPath + playerId).once("value");
   const phoneDigits = String(accountSnapshot.val()?.phoneNumber || "").replace(/\\D/g, "");
   const phoneLast4 = phoneDigits.length >= 4 ? phoneDigits.slice(-4) : "";
   let rejection = null;
@@ -423,7 +436,8 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
 
     winningRecord = {
       telegramId: playerId,
-      displayName: player.displayName || "Player",
+      displayName: player.displayName || player.username || "Player",
+      ...(player.isSimulator === true ? { isSimulator: true, username: player.username || player.displayName || playerId } : {}),
       ...(phoneLast4 ? { phoneLast4 } : {}),
       boardNumber: Number(boardNumber),
       card: boardCache[Number(boardNumber)].rows,
@@ -560,7 +574,9 @@ async function getMatchState(telegramId) {
       status: match.status,
       playerCount: playerCount(match),
       players: Object.values(match.players || {}).map(item => ({
-        displayName: item.displayName || "Player",
+        displayName: item.displayName || item.username || "Player",
+        username: item.username || null,
+        isSimulator: item.isSimulator === true,
         boardNumbers: item.boardNumbers || []
       })),
       countdownEndsAt: match.countdownEndsAt || null,
