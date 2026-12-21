@@ -535,27 +535,6 @@
     renderPrizePool();
     setRoomVisible();
 
-    const roster = $("playBingoPlayerRoster");
-    if (roster) {
-      roster.replaceChildren();
-      (state.match.players || []).forEach(player => {
-        const chip = document.createElement("span");
-        chip.className = "play-bingo-player-chip";
-        const name = document.createElement("span");
-        name.textContent = player.displayName || player.username || "Player";
-        chip.appendChild(name);
-        const boards = document.createElement("span");
-        boards.textContent = (player.boardNumbers || []).map(number => "#" + number).join(", ");
-        chip.appendChild(boards);
-        if (player.isSimulator === true) {
-          const tag = document.createElement("span");
-          tag.className = "sim-tag";
-          tag.textContent = "SIM";
-          chip.appendChild(tag);
-        }
-        roster.appendChild(chip);
-      });
-    }
 
     const matchIdDisplay = document.getElementById("playBingoDisplayMatchId");
     if (matchIdDisplay) matchIdDisplay.textContent = getDisplayMatchId(state.match.matchId);
