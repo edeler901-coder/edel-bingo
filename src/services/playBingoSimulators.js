@@ -64,7 +64,7 @@ function addSimulatorsToMatch(match, accounts, now = Date.now()) {
   for (const player of Object.values(players)) {
     for (const boardNumber of player.boardNumbers || []) used.add(Number(boardNumber));
   }
-  const availableCount = Math.max(0, 200 - used.size);
+  const availableCount = Math.max(0, 300 - used.size);
   const eligible = shuffle(getEligibleSimulators(accounts)
     .filter(simulator => !players[simulator.id]));
   const maxCount = Math.min(SIMULATOR_MAX_PER_MATCH, eligible.length,
@@ -107,7 +107,7 @@ function activateDueSimulatorSelections(match, now = Date.now()) {
   for (const player of Object.values(players)) {
     for (const boardNumber of player.boardNumbers || []) used.add(Number(boardNumber));
   }
-  const available = shuffle(Array.from({ length: 200 }, (_, index) => index + 1)
+  const available = shuffle(Array.from({ length: 300 }, (_, index) => index + 1)
     .filter(number => !used.has(number)));
   const activatedIds = [];
   for (const item of due) {
