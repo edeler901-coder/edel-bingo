@@ -589,7 +589,7 @@
       cell.className = "winner-popup-cell";
       if (number === 0 || called.has(number)) cell.classList.add("is-marked");
       if (winningCells.has(index)) cell.classList.add("is-winning-line");
-      cell.textContent = number === 0 ? "FREE" : String(number);
+      cell.textContent = number === 0 ? "★" : String(number);
       grid.appendChild(cell);
     }));
     let amountBox = $("winnerPopupAmount");
