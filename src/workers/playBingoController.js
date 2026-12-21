@@ -1,5 +1,6 @@
 const { db, admin } = require("../config/firebase");
 const { collectMatchFees, settleMatchWinners, settleUnclaimedPrizePool } = require("../services/playBingoPayments");
+const { claimBingo, getBoard, hasWinningPattern } = require("../services/playBingoService");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
@@ -49,6 +50,36 @@ function nextPollDelay(match, now = Date.now()) {
 
   if (!deadline) return 1000;
   return Math.max(25, deadline - now);
+}
+
+async function submitSimulatorClaims(match) {
+  if (!match || match.status !== "playing") return;
+  const existingWinners = new Set(
+    (Array.isArray(match.winners) ? match.winners : match.winner ? [match.winner] : [])
+      .map(winner => String(winner.telegramId))
+  );
+  const claims = [];
+  for (const [simulatorId, player] of Object.entries(match.players || {})) {
+    if (player?.isSimulator !== true || existingWinners.has(simulatorId)) continue;
+    for (const boardNumber of player.boardNumbers || []) {
+      await getBoard(boardNumber);
+      if (hasWinningPattern(boardNumber, match.calledNumbers || [])) {
+        claims.push({ simulatorId, boardNumber });
+        break;
+      }
+    }
+  }
+  if (!claims.length) return;
+  await Promise.all(claims.map(async claim => {
+    try {
+      const winner = await claimBingo(claim.simulatorId, claim.boardNumber);
+      console.log("Play Bingo simulator BINGO accepted:", winner.displayName, claim.boardNumber);
+    } catch (error) {
+      if (!/already been recorded|not active|not a player/i.test(error.message || "")) {
+        console.warn("Play Bingo simulator BINGO claim failed:", claim.simulatorId, error.message);
+      }
+    }
+  }));
 }
 
 async function advanceMatch() {
@@ -218,6 +249,9 @@ async function advanceMatch() {
   }
 
   const match = result.snapshot.val();
+  if (match?.status === "playing" && match.currentCall) {
+    await submitSimulatorClaims(match);
+  }
   if (!match) {
     console.log("Play Bingo controller: match reset");
   } else if (match.status === "playing" && match.currentCall) {
