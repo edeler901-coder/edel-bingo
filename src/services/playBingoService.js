@@ -232,7 +232,7 @@ async function joinMatch(telegramId, displayName, requestedBoards) {
   return result.snapshot.val();
 }
 
-async function addBoards(telegramId, requestedBoardNumbers) {
+async function addBoardsWithResult(telegramId, requestedBoardNumbers) {
   const playerId = String(telegramId);
   const boardNumbers = [...new Set((Array.isArray(requestedBoardNumbers) ? requestedBoardNumbers : [requestedBoardNumbers]).map(Number))];
 
@@ -249,8 +249,12 @@ async function addBoards(telegramId, requestedBoardNumbers) {
   }
 
   let rejection = null;
+  let addedBoards = [];
+  let skippedBoards = [];
   const result = await ref.transaction(currentMatch => {
     rejection = null;
+    addedBoards = [];
+    skippedBoards = [];
     const now = Date.now();
     const match = currentMatch || initialMatch;
     const player = match?.players?.[playerId];
@@ -269,24 +273,22 @@ async function addBoards(telegramId, requestedBoardNumbers) {
 
     player.boardNumbers = Array.isArray(player.boardNumbers) ? player.boardNumbers.map(Number) : [];
     const newBoards = boardNumbers.filter(number => !player.boardNumbers.includes(number));
-    if (!newBoards.length) {
-      rejection = "You have already selected these cartelas.";
+    const used = usedBoardNumbers(match, playerId);
+    for (const number of newBoards) {
+      if (used.has(number)) skippedBoards.push(number);
+      else addedBoards.push(number);
+    }
+
+    if (!addedBoards.length) {
+      rejection = "None of the selected cartelas are available. They may have been reserved by other players.";
       return;
     }
-    if (player.boardNumbers.length + newBoards.length > 10) {
+    if (player.boardNumbers.length + addedBoards.length > 10) {
       rejection = "You can select a maximum of 10 cartelas.";
       return;
     }
 
-    const used = usedBoardNumbers(match, playerId);
-    for (const number of newBoards) {
-      if (used.has(number)) {
-        rejection = "Cartela " + number + " is already selected by another player. No cartelas were added.";
-        return;
-      }
-    }
-
-    player.boardNumbers.push(...newBoards);
+    player.boardNumbers.push(...addedBoards);
     player.connected = true;
     return match;
   });
@@ -294,7 +296,16 @@ async function addBoards(telegramId, requestedBoardNumbers) {
   if (!result.committed || rejection) {
     throw new Error(rejection || "Could not add the selected cartelas.");
   }
-  return result.snapshot.val();
+  return {
+    match: result.snapshot.val(),
+    addedBoards,
+    skippedBoards
+  };
+}
+
+async function addBoards(telegramId, requestedBoardNumbers) {
+  const result = await addBoardsWithResult(telegramId, requestedBoardNumbers);
+  return result.match;
 }
 
 async function addBoard(telegramId, boardNumber) {
@@ -731,6 +742,7 @@ module.exports = {
   joinMatch,
   addBoard,
   addBoards,
+  addBoardsWithResult,
   removeBoard,
   claimBingo,
   leaveMatch,
