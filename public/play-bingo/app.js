@@ -801,8 +801,14 @@
       300,
       selectedAdditionalBoards,
       number => !getAvailability(number),
-      number => (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
-        10 * ((state.playerBoards || []).length + 1),
+      number => {
+        const heldCount = (state.playerBoards || []).length;
+        const selectedCount = selectedAdditionalBoards.size;
+        if (selectedAdditionalBoards.has(number)) return true;
+        return heldCount + selectedCount < 10 &&
+          (Number(state?.wallet?.balance || 0) + Number(state?.wallet?.bonusBalance || 0)) >=
+            10 * (heldCount + selectedCount + 1);
+      },
       "additional-board-choice",
       number => {
         if (selectedAdditionalBoards.has(number)) selectedAdditionalBoards.delete(number);
