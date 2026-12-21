@@ -8,6 +8,9 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="play-bingo/styles.css?v=20261215-bottom-nav1">
   <style>
+    .play-bingo-player-roster{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;margin:0 0 8px;border-radius:10px;background:#ffffff0d}
+    .play-bingo-player-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;background:#ffffff16;color:#fff;font-size:11px;font-weight:700}
+    .play-bingo-player-chip .sim-tag{color:#ffd36a;font-size:9px;letter-spacing:.4px}
     .claim-status{margin:0 0 10px;padding:10px 12px;border:1px solid #ffffff26;border-radius:10px;background:#ffffff12;color:#fff;font-size:13px;font-weight:700;line-height:1.4;text-align:center;overflow-wrap:anywhere}
     .claim-status[data-status="pending"]{border-color:#f2c34b;color:#ffe18a}
     .claim-status[data-status="success"]{border-color:#38c989;color:#7ff0b6}
@@ -22,6 +25,7 @@
           <div class="play-bingo-balance"><span>WALLET</span><strong id="playWalletBalance">—</strong></div>
           <div class="play-bingo-balance"><span>BONUS</span><strong id="playBonusBalance">—</strong></div>
           <div class="play-bingo-balance"><span>ENTRY FEE</span><strong>10 Br</strong></div>
+          <div class="play-bingo-balance"><span>PLAYERS</span><strong id="playPickerPlayerCount">0</strong></div>
           <div class="play-bingo-balance"><span>COUNTDOWN</span><strong id="playPickerCountdown">—</strong></div>
           <div class="play-bingo-balance"><span>DERASH</span><strong id="playPickerPrizePool">0 Br</strong></div>
         </div>
@@ -48,6 +52,7 @@
           <div><span>DERASH</span><strong id="playRoomPrizePool">0 Br</strong></div>
           <button type="button" disabled aria-label="Sound"><span>Sound</span><strong>🔊</strong></button>
         </div>
+        <div id="playBingoPlayerRoster" class="play-bingo-player-roster" aria-label="Players in this match"></div>
         <div id="liveGameScreen">
           <div class="live-game-layout">
             <div class="left-game-column">
