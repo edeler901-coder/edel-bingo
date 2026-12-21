@@ -285,7 +285,7 @@ test("removeBoard only accepts owned additional cartelas 151–300", async () =>
   await addBoard("player-1", 151);
 
   await assert.rejects(removeBoard("player-1", 1), /151–300/);
-  await assert.rejects(removeBoard("player-1", 102), /not currently held/);
+  await assert.rejects(removeBoard("player-1", 152), /not currently held/);
   assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 151]);
 });
 
