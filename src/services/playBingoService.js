@@ -1,7 +1,12 @@
 const crypto = require("crypto");
 const { db } = require("../config/firebase");
 const { ensureBoardCatalog } = require("./boardCatalog");
-const { addSimulatorsToMatch, isSimulatorWindowOpen, getEligibleSimulators } = require("./playBingoSimulators");
+const {
+  addSimulatorsToMatch,
+  isSimulatorWindowOpen,
+  getEligibleSimulators,
+  activateDueSimulatorSelections: applyDueSimulatorSelections
+} = require("./playBingoSimulators");
 
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_BOARDS = 200;
@@ -121,26 +126,8 @@ async function activateDueSimulatorSelections(matchId, now = Date.now()) {
   const ref = db.ref(MATCH_PATH);
   const result = await ref.transaction(match => {
     if (!match || match.matchId !== matchId || !Array.isArray(match.simulatorSelectionPlan)) return match;
-    const due = match.simulatorSelectionPlan.filter(item => Number(item.selectionAt || 0) <= now);
-    if (!due.length) return match;
-    match.players = match.players || {};
-    for (const item of due) {
-      if (match.players[item.id]) continue;
-      match.players[item.id] = {
-        telegramId: item.id,
-        displayName: item.displayName,
-        username: item.username,
-        isSimulator: true,
-        accountType: "simulator",
-        boardNumbers: item.boardNumbers,
-        joinedAt: Number(item.selectionAt || now),
-        connected: true
-      };
-    }
-    const dueIds = new Set(due.map(item => item.id));
-    match.simulatorSelectionPlan = match.simulatorSelectionPlan.filter(item => !dueIds.has(item.id));
-    match.simulatorsSelectedCount = Object.keys(match.players).filter(id => match.players[id]?.isSimulator === true).length;
-    return match;
+    const activation = applyDueSimulatorSelections(match, now);
+    return activation.activated ? activation.match : match;
   });
   return result.snapshot.val();
 }
