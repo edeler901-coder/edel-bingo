@@ -190,6 +190,8 @@
       Number(wallet.balance || 0).toLocaleString("en-US") + " Br";
     $("playBonusBalance").textContent =
       Number(wallet.bonusBalance || 0).toLocaleString("en-US") + " Br";
+    $("additionalWalletBalance").textContent = $("playWalletBalance").textContent;
+    $("additionalBonusBalance").textContent = $("playBonusBalance").textContent;
   }
 
   function setPickerVisible() {
@@ -254,6 +256,10 @@
     if (roomPool) roomPool.textContent = amount;
     const pickerPlayers = $("playPickerPlayerCount");
     if (pickerPlayers) pickerPlayers.textContent = String(state?.match?.playerCount || 0);
+    const additionalPlayers = $("additionalPickerPlayerCount");
+    const additionalPool = $("additionalPickerPrizePool");
+    if (additionalPlayers) additionalPlayers.textContent = String(state?.match?.playerCount || 0);
+    if (additionalPool) additionalPool.textContent = amount;
   }
 
   function renderMainPicker() {
@@ -682,6 +688,8 @@
       else if (match.status === "playing") pickerCountdown.textContent = "LIVE";
       else pickerCountdown.textContent = "ENDED";
     }
+    const additionalCountdown = $("additionalPickerCountdown");
+    if (additionalCountdown) additionalCountdown.textContent = pickerCountdown?.textContent || "—";
 
     if (match?.status === "countdown") {
       const info = document.querySelectorAll(".game-info-bar > div strong");
