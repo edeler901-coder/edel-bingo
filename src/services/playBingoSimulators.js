@@ -74,13 +74,16 @@ function addSimulatorsToMatch(match, accounts, now = Date.now()) {
   const count = SIMULATOR_MIN_PER_MATCH +
     crypto.randomInt(Math.min(SIMULATOR_MAX_PER_MATCH, maxCount) - SIMULATOR_MIN_PER_MATCH + 1);
   const selectionEndsAt = now + 25000;
+  const selectionTimes = Array.from({ length: 5 }, (_, bucket) =>
+    now + bucket * 5000 + crypto.randomInt(0, 4501)
+  );
   match.simulatorSelectionPlan = shuffle(eligible.slice(0, count)).map((simulator, index) => {
     const bucket = Math.floor(index * 5 / count);
     return {
       id: simulator.id,
       displayName: simulator.displayName,
       username: simulator.username,
-      selectionAt: now + bucket * 5000 + crypto.randomInt(0, 4501)
+      selectionAt: selectionTimes[bucket]
     };
   }).sort((a, b) => a.selectionAt - b.selectionAt);
 
