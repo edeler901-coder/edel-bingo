@@ -59,6 +59,7 @@ require.cache[configPath] = configModule;
 const {
   joinMatch,
   addBoard,
+  addBoardsWithResult,
   removeBoard,
   leaveMatch,
   getBoard,
@@ -76,6 +77,38 @@ test("addBoard updates the same match atomically", async () => {
 
   assert.equal(updated.matchId, first.matchId);
   assert.deepEqual(updated.players["player-1"].boardNumbers, [1, 151]);
+});
+
+test("addBoardsWithResult adds available cartelas and skips ones reserved by another player", async () => {
+  await joinMatch("player-1", "Player One", [1]);
+  await joinMatch("player-2", "Player Two", [152]);
+
+  const result = await addBoardsWithResult("player-1", [151, 152, 153, 154]);
+
+  assert.deepEqual(result.addedBoards, [151, 153, 154]);
+  assert.deepEqual(result.skippedBoards, [152]);
+  assert.deepEqual(result.match.players["player-1"].boardNumbers, [1, 151, 153, 154]);
+  assert.deepEqual(result.match.players["player-2"].boardNumbers, [152]);
+});
+
+test("addBoardsWithResult rejects a batch when no selected cartelas are available", async () => {
+  await joinMatch("player-1", "Player One", [1]);
+  await joinMatch("player-2", "Player Two", [152]);
+
+  await assert.rejects(
+    addBoardsWithResult("player-1", [152]),
+    /None of the selected cartelas are available/
+  );
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1]);
+});
+
+test("addBoardsWithResult keeps the 10-cartela maximum", async () => {
+  await joinMatch("player-1", "Player One", [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  await assert.rejects(
+    addBoardsWithResult("player-1", [151, 152]),
+    /maximum of 10/
+  );
+  assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
 test("addBoard does not create or join a different match for a stale player", async () => {
