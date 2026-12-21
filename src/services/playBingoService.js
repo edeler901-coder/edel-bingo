@@ -514,7 +514,15 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
       return;
     }
 
-    const claimantCompletion = getWinningCompletion(boardNumber, match.calledNumbers || []);
+    let winningBoardNumber = boardNumber;
+    let claimantCompletion = getWinningCompletion(winningBoardNumber, match.calledNumbers || []);
+    for (const candidateBoardNumber of playerBoards) {
+      const completion = getWinningCompletion(candidateBoardNumber, match.calledNumbers || []);
+      if (completion && (!claimantCompletion || completion.callIndex < claimantCompletion.callIndex)) {
+        winningBoardNumber = candidateBoardNumber;
+        claimantCompletion = completion;
+      }
+    }
     if (!claimantCompletion) {
       rejection = "That cartela is not active for you.";
       return;
