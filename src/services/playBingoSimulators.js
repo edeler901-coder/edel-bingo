@@ -64,14 +64,11 @@ function addSimulatorsToMatch(match, accounts, now = Date.now()) {
   for (const player of Object.values(players)) {
     for (const boardNumber of player.boardNumbers || []) used.add(Number(boardNumber));
   }
-  const availableBoards = shuffle(
-    Array.from({ length: 200 }, (_, index) => index + 1)
-      .filter(number => !used.has(number))
-  );
+  const availableCount = Math.max(0, 200 - used.size);
   const eligible = shuffle(getEligibleSimulators(accounts)
     .filter(simulator => !players[simulator.id]));
-  const maxByBoards = Math.floor(availableBoards.length / SIMULATOR_BOARDS_PER_MATCH);
-  const maxCount = Math.min(SIMULATOR_MAX_PER_MATCH, eligible.length, maxByBoards);
+  const maxCount = Math.min(SIMULATOR_MAX_PER_MATCH, eligible.length,
+    Math.floor(availableCount / SIMULATOR_BOARDS_PER_MATCH));
   if (maxCount < SIMULATOR_MIN_PER_MATCH) return { added: 0, match };
 
   const count = SIMULATOR_MIN_PER_MATCH +
@@ -83,7 +80,6 @@ function addSimulatorsToMatch(match, accounts, now = Date.now()) {
       id: simulator.id,
       displayName: simulator.displayName,
       username: simulator.username,
-      boardNumbers: availableBoards.splice(0, SIMULATOR_BOARDS_PER_MATCH),
       selectionAt: now + bucket * 5000 + crypto.randomInt(0, 4501)
     };
   }).sort((a, b) => a.selectionAt - b.selectionAt);
@@ -98,10 +94,44 @@ function addSimulatorsToMatch(match, accounts, now = Date.now()) {
   return { added: count, match };
 }
 
+function activateDueSimulatorSelections(match, now = Date.now()) {
+  if (!match || !Array.isArray(match.simulatorSelectionPlan)) return { activated: 0, match };
+  const due = match.simulatorSelectionPlan.filter(item => Number(item.selectionAt || 0) <= now);
+  if (!due.length) return { activated: 0, match };
+
+  const players = match.players || (match.players = {});
+  const used = new Set();
+  for (const player of Object.values(players)) {
+    for (const boardNumber of player.boardNumbers || []) used.add(Number(boardNumber));
+  }
+  const available = shuffle(Array.from({ length: 200 }, (_, index) => index + 1)
+    .filter(number => !used.has(number)));
+  const activatedIds = [];
+  for (const item of due) {
+    if (players[item.id] || available.length < SIMULATOR_BOARDS_PER_MATCH) continue;
+    players[item.id] = {
+      telegramId: item.id,
+      displayName: item.displayName,
+      username: item.username,
+      isSimulator: true,
+      accountType: "simulator",
+      boardNumbers: available.splice(0, SIMULATOR_BOARDS_PER_MATCH),
+      joinedAt: Number(item.selectionAt || now),
+      connected: true
+    };
+    activatedIds.push(item.id);
+  }
+  const activated = new Set(activatedIds);
+  match.simulatorSelectionPlan = match.simulatorSelectionPlan.filter(item => !activated.has(item.id));
+  match.simulatorsSelectedCount = Object.keys(players).filter(id => players[id]?.isSimulator === true).length;
+  return { activated: activatedIds.length, match };
+}
+
 module.exports = {
   SIMULATOR_BOARDS_PER_MATCH,
   SIMULATOR_ENTRY_FEE,
   isSimulatorWindowOpen,
   getEligibleSimulators,
-  addSimulatorsToMatch
+  addSimulatorsToMatch,
+  activateDueSimulatorSelections
 };
