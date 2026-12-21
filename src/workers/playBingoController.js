@@ -11,7 +11,6 @@ const {
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
 const CALL_INTERVAL_MS = 4000;
-const NO_WINNER_DISPLAY_MS = 0;
 let stopping = false;
 let lastReadDiagnosticAt = 0;
 let lastSettlementScanAt = 0;
@@ -180,7 +179,7 @@ async function advanceMatch() {
       match.prizePoolPaid = Number(match.prizePool || 0);
       match.status = "completed";
       match.completedAt = Date.now();
-      match.resetAt = match.simulatorsOnly === true ? Date.now() + 15000 : null;
+      match.resetAt = Date.now();
       match.nextCallAt = null;
       return match;
     });
@@ -204,7 +203,7 @@ async function advanceMatch() {
       if (!pool.length) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + 15000;
+        match.resetAt = transactionNow;
         match.nextCallAt = null;
         return match;
       }
@@ -229,7 +228,7 @@ async function advanceMatch() {
       if (pool.length === 0) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + 15000;
+        match.resetAt = transactionNow;
         match.nextCallAt = null;
         return match;
       }
@@ -245,7 +244,7 @@ async function advanceMatch() {
       if (match.calledNumbers.length >= TOTAL_NUMBERS) {
         match.status = "completed";
         match.completedAt = transactionNow;
-        match.resetAt = transactionNow + (match.simulatorsOnly === true ? 15000 : NO_WINNER_DISPLAY_MS);
+        match.resetAt = transactionNow;
         match.nextCallAt = null;
       }
       return match;
