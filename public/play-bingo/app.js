@@ -536,10 +536,19 @@
       return;
     }
 
-    const currentWinner = winners.find(winner =>
-      String(winner.telegramId) === telegramUserId
+    // Match the settlement service: de-duplicate winners by Telegram ID,
+    // split the pool evenly to cents, and give any rounding remainder to
+    // the first winner.
+    const payoutWinners = [...new Map(
+      winners.filter(item => item?.telegramId != null)
+        .map(item => [String(item.telegramId), item])
+    ).values()];
+    const currentWinnerIndex = payoutWinners.findIndex(item =>
+      String(item.telegramId) === telegramUserId
     );
-    const winner = currentWinner || winners[0];
+    const winnerIndex = currentWinnerIndex >= 0 ? currentWinnerIndex : 0;
+    const winner = payoutWinners[winnerIndex] || winners[0];
+    const currentWinner = currentWinnerIndex >= 0 ? winner : null;
     const rows = Array.isArray(winner.card) ? winner.card : [];
     const called = new Set((matchData?.calledNumbers || []).map(Number));
     const winningCells = new Set();
@@ -609,7 +618,14 @@
     }
     const amountValue = amountBox.querySelector("strong");
     if (amountValue) {
-      amountValue.textContent = Number(matchData?.prizePool || 0).toLocaleString("en-US") + " Br";
+      const pool = Math.max(0, Number(matchData?.prizePool || 0));
+      const winnerCount = payoutWinners.length;
+      const baseShare = winnerCount
+        ? Math.floor((pool / winnerCount) * 100) / 100
+        : 0;
+      const remainder = Number((pool - baseShare * winnerCount).toFixed(2));
+      const individualAmount = Number((baseShare + (winnerIndex === 0 ? remainder : 0)).toFixed(2));
+      amountValue.textContent = individualAmount.toLocaleString("en-US") + " Br";
     }
     popup.hidden = false;
   }
