@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const app = require("./app");
+const { startPlayBingoCache } = require("./services/playBingoCache");
 const PORT = Number(process.env.PORT || 3000);
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
@@ -9,6 +10,7 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 
 const server = app.listen(PORT, () => {
   console.log("Edel Bingo Play Bingo web service listening on port " + PORT);
+  startPlayBingoCache();
   require("./workers/playBingoController");
 });
 

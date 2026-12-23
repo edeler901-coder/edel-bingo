@@ -8,6 +8,9 @@ const {
   activateDueSimulatorSelections
 } = require("../services/playBingoService");
 
+const { startPlayBingoCache, stopPlayBingoCache } = require("../services/playBingoCache");
+const { loadPendingSettlements } = require("../services/playBingoSettlementQueue");
+
 const MATCH_PATH = "playBingoEngine/currentMatch";
 const TOTAL_NUMBERS = 75;
 const CALL_INTERVAL_MS = 4000;
@@ -16,8 +19,9 @@ let lastReadDiagnosticAt = 0;
 let lastSettlementScanAt = 0;
 
 async function settleQueuedMatches() {
-  const snapshot = await db.ref("playBingoEngine/settlements").once("value");
-  const settlements = snapshot.val() || {};
+  // Only settlements still waiting to be paid are loaded (see
+  // playBingoSettlementQueue.js); settled history is never downloaded again.
+  const settlements = await loadPendingSettlements();
   for (const [matchId, record] of Object.entries(settlements)) {
     if (!record || record.status === "settled" || !record.match) continue;
     try {
@@ -294,6 +298,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function run() {
   console.log("Play Bingo controller started with deadline-based polling.");
+  startPlayBingoCache();
   while (!stopping) {
     let delay = 1000;
     try {
@@ -314,6 +319,7 @@ run().catch(error => {
   process.exitCode = 1;
 }).finally(async () => {
   try {
+    stopPlayBingoCache();
     if (admin.apps.length) await admin.app().delete();
   } catch (error) {
     console.error("Play Bingo controller Firebase shutdown failed:", error);

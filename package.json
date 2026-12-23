@@ -6,7 +6,8 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "archive:history": "node scripts/archivePlayBingoHistory.js"
   },
   "engines": {
     "node": ">=20"

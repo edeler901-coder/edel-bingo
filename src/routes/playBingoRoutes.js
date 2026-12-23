@@ -110,7 +110,7 @@ router.use((req, res, next) => {
 router.get("/state", async (req, res) => {
   try {
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = await getWallet(req.telegramUser.id);
+    state.wallet = await getWallet(req.telegramUser.id, req.playerAccount);
     return res.json({ success: true, ...state });
   } catch (error) {
     console.error("Play Bingo state error:", error);
@@ -151,10 +151,10 @@ router.post("/join", async (req, res) => {
     const boardNumbers = Array.isArray(req.body.boardNumbers)
       ? req.body.boardNumbers
       : [req.body.boardNumber];
-    await checkBalance(req.telegramUser.id, boardNumbers.length);
+    await checkBalance(req.telegramUser.id, boardNumbers.length, req.playerAccount);
     await joinMatch(req.telegramUser.id, getDisplayName(req), boardNumbers);
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = await getWallet(req.telegramUser.id);
+    state.wallet = await getWallet(req.telegramUser.id, req.playerAccount);
     return res.json({ success: true, ...state });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
@@ -172,11 +172,11 @@ router.post("/add-board", async (req, res) => {
       before.availableBoards?.find(item => Number(item.boardNumber) === number)?.available === true
     ).length;
     if (currentlyAvailableCount > 0) {
-      await checkBalance(req.telegramUser.id, (before.playerBoards || []).length + currentlyAvailableCount);
+      await checkBalance(req.telegramUser.id, (before.playerBoards || []).length + currentlyAvailableCount, req.playerAccount);
     }
     const added = await addBoardsWithResult(req.telegramUser.id, boardNumbers);
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = await getWallet(req.telegramUser.id);
+    state.wallet = await getWallet(req.telegramUser.id, req.playerAccount);
     return res.json({
       success: true,
       ...state,
@@ -192,7 +192,7 @@ router.post("/remove-board", async (req, res) => {
   try {
     await removeBoard(req.telegramUser.id, req.body?.boardNumber);
     const state = await getMatchState(req.telegramUser.id);
-    state.wallet = await getWallet(req.telegramUser.id);
+    state.wallet = await getWallet(req.telegramUser.id, req.playerAccount);
     return res.json({ success: true, ...state });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });

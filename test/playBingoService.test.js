@@ -10,8 +10,13 @@ function clone(value) {
   return value == null ? value : structuredClone(value);
 }
 
+let boardCatalogStore = null;
+const playerPhones = {};
+const requestedPaths = [];
+
 const db = {
   ref(path) {
+    requestedPaths.push(path);
     if (path === "simulators") {
       return {
         async once() {
@@ -19,10 +24,25 @@ const db = {
         }
       };
     }
-    if (path.startsWith("players/")) {
+    // The permanent board catalog is loaded through this node. The original
+    // mock did not provide it, so getBoard()/claimBingo() tests could not run.
+    if (path === "gameConfig/boardCatalog") {
+      return {
+        async transaction(update) {
+          const proposed = update(clone(boardCatalogStore));
+          if (proposed === undefined) {
+            return { committed: false, snapshot: { val: () => clone(boardCatalogStore) } };
+          }
+          boardCatalogStore = clone(proposed);
+          return { committed: true, snapshot: { val: () => clone(boardCatalogStore) } };
+        }
+      };
+    }
+    if (path.startsWith("players/") || path.startsWith("simulators/")) {
       return {
         async once() {
-          return { val: () => null };
+          const phone = /^(?:players|simulators)\/([^/]+)\/phoneNumber$/.exec(path);
+          return { val: () => (phone ? (playerPhones[phone[1]] ?? null) : null) };
         }
       };
     }
@@ -69,6 +89,8 @@ const {
 
 test.beforeEach(() => {
   currentMatch = null;
+  requestedPaths.length = 0;
+  for (const key of Object.keys(playerPhones)) delete playerPhones[key];
 });
 
 test("addBoard updates the same match atomically", async () => {
@@ -201,8 +223,8 @@ test("expired countdown locks board additions and leaving", async () => {
   assert.equal(currentMatch.players["player-2"] !== undefined, true);
 });
 
-test("server recognizes horizontal, vertical, diagonal, and four-corner wins", () => {
-  const board = getBoard(1).card;
+test("server recognizes horizontal, vertical, diagonal, and four-corner wins", async () => {
+  const board = (await getBoard(1)).card;
   const letters = ["B", "I", "N", "G", "O"];
   const valuesFor = positions => positions
     .map(([row, column]) => board[letters[column]][row])
@@ -329,4 +351,54 @@ test("removeBoard is locked after the countdown ends or play starts", async () =
 
   await assert.rejects(removeBoard("player-1", 151), /game has started/);
   assert.deepEqual(currentMatch.players["player-1"].boardNumbers, [1, 151]);
+});
+
+test("claimBingo reads only the claimant's phone number field, never the whole account", async () => {
+  const board = await getBoard(1);
+  const letters = ["B", "I", "N", "G", "O"];
+  const winningCalls = letters.map(letter => board.card[letter][2]).filter(value => Number(value) !== 0);
+  playerPhones["player-1"] = "+251911234567";
+  currentMatch = {
+    matchId: "phone-read",
+    status: "playing",
+    players: { "player-1": { telegramId: "player-1", displayName: "Player One", boardNumbers: [1] } },
+    calledNumbers: winningCalls,
+    winners: [],
+    winner: null,
+    resetAt: null,
+    nextCallAt: Date.now() + 4000
+  };
+  requestedPaths.length = 0;
+
+  const winner = await claimBingo("player-1", 1);
+
+  assert.equal(winner.phoneLast4, "4567");
+  assert.ok(requestedPaths.includes("players/player-1/phoneNumber"));
+  assert.equal(requestedPaths.includes("players/player-1"), false);
+});
+
+test("a Sim claim reads the phone field from the simulators node", async () => {
+  const board = await getBoard(1);
+  const letters = ["B", "I", "N", "G", "O"];
+  const winningCalls = letters.map(letter => board.card[letter][2]).filter(value => Number(value) !== 0);
+  currentMatch = {
+    matchId: "sim-claim",
+    status: "playing",
+    players: {
+      SIM001: { telegramId: "SIM001", displayName: "Sim One", username: "sim_one", isSimulator: true, boardNumbers: [1] },
+      "player-2": { telegramId: "player-2", displayName: "Player Two", boardNumbers: [2] }
+    },
+    calledNumbers: winningCalls,
+    winners: [],
+    winner: null,
+    resetAt: null,
+    nextCallAt: Date.now() + 4000
+  };
+  requestedPaths.length = 0;
+
+  const winner = await claimBingo("SIM001", 1);
+
+  assert.equal(winner.isSimulator, true);
+  assert.ok(requestedPaths.includes("simulators/SIM001/phoneNumber"));
+  assert.equal(requestedPaths.includes("simulators/SIM001"), false);
 });

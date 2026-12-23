@@ -442,8 +442,10 @@ async function claimBingo(telegramId, requestedBoardNumber = null) {
   await loadBoardCache();
   const initialPlayer = (await db.ref(MATCH_PATH).once("value")).val()?.players?.[playerId];
   const accountPath = initialPlayer?.isSimulator === true ? "simulators/" : "players/";
-  const accountSnapshot = await db.ref(accountPath + playerId).once("value");
-  const phoneDigits = String(accountSnapshot.val()?.phoneNumber || "").replace(/\\D/g, "");
+  // Only the phone number is needed (for the winner's last-4 display), so read
+  // that single field instead of the whole account and its payment history.
+  const phoneSnapshot = await db.ref(accountPath + playerId + "/phoneNumber").once("value");
+  const phoneDigits = String(phoneSnapshot.val() || "").replace(/\\D/g, "");
   const phoneLast4 = phoneDigits.length >= 4 ? phoneDigits.slice(-4) : "";
   let rejection = null;
   let winningRecord = null;

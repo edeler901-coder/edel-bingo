@@ -68,6 +68,36 @@ function verifyTelegramInitData(initData) {
   }
 }
 
+// Only these fields of players/{id} are used after authentication (identity
+// check, display name, wallet balances). The full record also stores every past
+// Play Bingo payment and payout, so it is read field-by-field instead of whole.
+const PLAYER_ACCOUNT_FIELDS = [
+  "phoneVerified",
+  "phoneNumber",
+  "displayName",
+  "firstName",
+  "username",
+  "balance",
+  "bonusBalance"
+];
+
+async function readPlayerAccount(playerId) {
+  const base = "players/" + String(playerId) + "/";
+  const snapshots = await Promise.all(
+    PLAYER_ACCOUNT_FIELDS.map(field => db.ref(base + field).once("value"))
+  );
+  const account = {};
+  let found = false;
+  PLAYER_ACCOUNT_FIELDS.forEach((field, index) => {
+    const value = snapshots[index].val();
+    if (value !== null && value !== undefined) {
+      account[field] = value;
+      found = true;
+    }
+  });
+  return found ? account : null;
+}
+
 async function requireTelegramAuth(req, res, next) {
   const initData = req.headers["x-telegram-init-data"];
   const user = verifyTelegramInitData(initData);
@@ -79,8 +109,7 @@ async function requireTelegramAuth(req, res, next) {
   }
 
   try {
-    const playerSnapshot = await db.ref("players/" + String(user.id)).once("value");
-    const player = playerSnapshot.val();
+    const player = await readPlayerAccount(user.id);
 
     if (!player || player.phoneVerified !== true || !player.phoneNumber) {
       return res.status(403).json({
@@ -101,5 +130,7 @@ async function requireTelegramAuth(req, res, next) {
 
 module.exports = {
   verifyTelegramInitData,
-  requireTelegramAuth
+  requireTelegramAuth,
+  readPlayerAccount,
+  PLAYER_ACCOUNT_FIELDS
 };

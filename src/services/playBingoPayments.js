@@ -13,15 +13,29 @@ function getParticipantWalletPath(playerId, participant) {
   return "players/" + String(playerId);
 }
 
-async function getWallet(telegramId) {
-  const snapshot = await db.ref("players/" + String(telegramId)).once("value");
-  const account = snapshot.val() || {};
-  return { balance: Number(account.balance || 0), bonusBalance: Number(account.bonusBalance || 0) };
+// Reads only the two balance fields instead of the whole player record. A
+// player record also holds every past playBingoPayments / playBingoPayouts
+// entry, so downloading it whole on every poll was a major Firebase cost.
+// When the caller already holds a record loaded earlier in the SAME request
+// (req.playerAccount), pass it as knownAccount and no read is made at all.
+async function getWallet(telegramId, knownAccount = null) {
+  if (knownAccount && typeof knownAccount === "object") {
+    return { balance: Number(knownAccount.balance || 0), bonusBalance: Number(knownAccount.bonusBalance || 0) };
+  }
+  const base = "players/" + String(telegramId);
+  const [balanceSnapshot, bonusSnapshot] = await Promise.all([
+    db.ref(base + "/balance").once("value"),
+    db.ref(base + "/bonusBalance").once("value")
+  ]);
+  return {
+    balance: Number(balanceSnapshot.val() || 0),
+    bonusBalance: Number(bonusSnapshot.val() || 0)
+  };
 }
 
-async function checkBalance(telegramId, cartelaCount = 1) {
+async function checkBalance(telegramId, cartelaCount = 1, knownAccount = null) {
   const count = Math.max(1, Number(cartelaCount) || 1);
-  const wallet = await getWallet(telegramId);
+  const wallet = await getWallet(telegramId, knownAccount);
   const required = ENTRY_FEE * count;
   if (wallet.balance + wallet.bonusBalance < required) {
     throw new Error("Insufficient balance. You need " + required + " Br for " + count + " cartela" + (count === 1 ? "" : "s") + ".");
@@ -231,7 +245,10 @@ async function settleUnclaimedPrizePool(matchSnapshot) {
   const matchId = String(matchSnapshot?.matchId || "");
   const pool = Math.max(0, Number(matchSnapshot?.prizePool || 0));
   if (!matchId || pool <= 0) return 0;
-  await recordHouseReceipt(matchId, "unclaimed-prize-pool", pool);
+  // Bug fix: this previously called the undefined recordHouseReceipt (singular),
+  // which threw a ReferenceError. The function is recordHouseReceipts and takes
+  // an array of { receiptKey, amount } entries.
+  await recordHouseReceipts(matchId, [{ receiptKey: "unclaimed-prize-pool", amount: pool }]);
   const result = await db.ref(MATCH_PATH).transaction(match => {
     if (!match || match.matchId !== matchId || match.status !== "completed") return match;
     const winnersExist = Array.isArray(match.winners) ? match.winners.length > 0 : Boolean(match.winner);
